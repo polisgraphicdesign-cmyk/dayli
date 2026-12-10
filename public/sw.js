@@ -1,5 +1,5 @@
 // Dayli offline cache. Change VERSION when you update the app so phones pick up the new files.
-const VERSION = 'dayli-v4';
+const VERSION = 'dayli-v5';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -30,4 +30,16 @@ self.addEventListener('fetch', e => {
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => cs.length ? cs[0].focus() : self.clients.openWindow('./')));
+});
+
+// Push from the Dayli server: morning summary and due reminders.
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Dayli', {
+    body: d.body || 'Open Dayli to see today.',
+    tag: d.tag || 'dayli',
+    icon: 'icons/icon-192.png',
+    badge: 'icons/icon-192.png'
+  }));
 });

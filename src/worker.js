@@ -1,0 +1,203 @@
+// Dayli backend: serves the app and sends push notifications.
+// - Every morning at 8:00 (phone's time zone): a summary of today.
+// - Each reminder: a notification when it's due, even with Dayli closed.
+import { DurableObject } from "cloudflare:workers";
+
+const enc = new TextEncoder();
+const b64u = buf => {
+  let s = "";
+  for (const b of new Uint8Array(buf)) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+const fromB64u = str => {
+  let s = str.replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  const bin = atob(s), out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+};
+const concat = (...parts) => {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+};
+const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
+
+// Only send to real push services.
+const PUSH_HOSTS = /^https:\/\/([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)(\/|$)/i;
+
+async function hkdf(salt, ikm, info, len) {
+  const key = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, key, len * 8));
+}
+
+// RFC 8291 (aes128gcm) payload encryption.
+export async function encryptPayload(sub, text) {
+  const uaPub = fromB64u(sub.keys.p256dh), auth = fromB64u(sub.keys.auth);
+  const eph = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey("raw", eph.publicKey));
+  const uaKey = await crypto.subtle.importKey("raw", uaPub, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, eph.privateKey, 256));
+  const ikm = await hkdf(auth, shared, concat(enc.encode("WebPush: info\0"), uaPub, asPub), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, enc.encode("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdf(salt, ikm, enc.encode("Content-Encoding: nonce\0"), 12);
+  const key = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, key, concat(enc.encode(text), new Uint8Array([2]))));
+  return concat(salt, new Uint8Array([0, 0, 16, 0]), new Uint8Array([65]), asPub, ct);
+}
+
+export async function vapidHeader(endpoint, vapid) {
+  const priv = await crypto.subtle.importKey("jwk", vapid.jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const head = b64u(enc.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const claims = b64u(enc.encode(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "https://dayli.polisgraphicdesign.workers.dev" })));
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, priv, enc.encode(head + "." + claims));
+  return `vapid t=${head}.${claims}.${b64u(sig)}, k=${vapid.pub}`;
+}
+
+export async function makeVapid() {
+  const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  return { jwk: await crypto.subtle.exportKey("jwk", kp.privateKey), pub: b64u(await crypto.subtle.exportKey("raw", kp.publicKey)) };
+}
+
+function localParts(tz, ms = Date.now()) {
+  let f;
+  try { f = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }); }
+  catch (e) { return localParts("UTC", ms); }
+  const p = Object.fromEntries(f.formatToParts(new Date(ms)).map(x => [x.type, x.value]));
+  const date = `${p.year}-${p.month}-${p.day}`;
+  return { date, hh: +p.hour, iso: `${date}T${p.hour}:${p.minute}` };
+}
+
+export function morning(dev) {
+  const L = localParts(dev.tz);
+  const open = dev.items.filter(i => !i.done);
+  const today = open.filter(i => i.due && i.due.slice(0, 10) === L.date).sort((a, b) => a.due.localeCompare(b.due));
+  const overdue = open.filter(i => i.due && i.due.slice(0, 10) < L.date).length;
+  const undated = open.filter(i => i.kind === "todo" && !i.due).length;
+  let body = today.length
+    ? today.slice(0, 4).map(i => (i.kind === "rem" ? i.due.slice(11, 16) + " " : "") + i.text).join(" · ") + (today.length > 4 ? ` +${today.length - 4} more` : "")
+    : "Nothing due today.";
+  const extra = [];
+  if (overdue) extra.push(`${overdue} overdue`);
+  if (undated) extra.push(`${undated} open to-do${undated > 1 ? "s" : ""}`);
+  if (extra.length) body += "\n" + extra.join(" · ");
+  return { title: today.length ? `Good morning · ${today.length} today` : "Good morning", body: body.slice(0, 300), tag: "dayli-morning" };
+}
+
+async function idOf(endpoint) {
+  const h = await crypto.subtle.digest("SHA-256", enc.encode(endpoint));
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+}
+
+export class Store extends DurableObject {
+  async vapid() {
+    let v = await this.ctx.storage.get("vapid");
+    if (!v) { v = await makeVapid(); await this.ctx.storage.put("vapid", v); }
+    return v;
+  }
+  async publicKey() { return (await this.vapid()).pub; }
+
+  async save(rec) {
+    const k = "dev:" + await idOf(rec.sub.endpoint);
+    const old = (await this.ctx.storage.get(k)) || {};
+    const isNew = !old.sub;
+    const dev = { ...old, ...rec, sent: old.sent || [], lastMorning: old.lastMorning || "" };
+    if (isNew) {
+      // Don't fire for reminders that were already due before notifications were turned on.
+      const now = localParts(dev.tz).iso;
+      dev.sent = dev.items.filter(i => i.kind === "rem" && i.due && i.due <= now).map(i => i.id + "|" + i.due);
+    }
+    await this.ctx.storage.put(k, dev);
+    return true;
+  }
+  async remove(endpoint) { await this.ctx.storage.delete("dev:" + await idOf(endpoint)); return true; }
+
+  async send(dev, msg) {
+    const v = await this.vapid();
+    const res = await fetch(dev.sub.endpoint, {
+      method: "POST",
+      headers: { "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "43200", Urgency: "high", Authorization: await vapidHeader(dev.sub.endpoint, v) },
+      body: await encryptPayload(dev.sub, JSON.stringify(msg))
+    });
+    return res.status;
+  }
+
+  async test(endpoint) {
+    const dev = await this.ctx.storage.get("dev:" + await idOf(endpoint));
+    if (!dev) return 404;
+    return this.send(dev, morning(dev));
+  }
+
+  async tick() {
+    const devs = await this.ctx.storage.list({ prefix: "dev:" });
+    for (const [k, dev] of devs) {
+      try {
+        const L = localParts(dev.tz);
+        const msgs = [];
+        if (L.hh === (dev.hour ?? 8) && dev.lastMorning !== L.date) { msgs.push(morning(dev)); dev.lastMorning = L.date; }
+        const recent = localParts(dev.tz, Date.now() - 6 * 3600e3).iso;
+        for (const it of dev.items) {
+          if (it.kind !== "rem" || it.done || !it.due || it.due > L.iso) continue;
+          const key = it.id + "|" + it.due;
+          if (dev.sent.includes(key)) continue;
+          dev.sent.push(key);
+          if (it.due >= recent) msgs.push({ title: "Reminder", body: it.text, tag: it.id });
+        }
+        if (!msgs.length) continue;
+        dev.sent = dev.sent.slice(-300);
+        let gone = false;
+        for (const m of msgs) {
+          const st = await this.send(dev, m);
+          if (st === 404 || st === 410) { gone = true; break; }
+        }
+        if (gone) await this.ctx.storage.delete(k); else await this.ctx.storage.put(k, dev);
+      } catch (e) { console.log("tick error", e); }
+    }
+  }
+}
+
+function clean(b) {
+  const s = b && b.sub;
+  if (!s || typeof s.endpoint !== "string" || !PUSH_HOSTS.test(s.endpoint) || s.endpoint.length > 1000) return null;
+  const out = { sub: { endpoint: s.endpoint } };
+  if (s.keys && typeof s.keys.p256dh === "string" && typeof s.keys.auth === "string") out.sub.keys = { p256dh: s.keys.p256dh.slice(0, 200), auth: s.keys.auth.slice(0, 100) };
+  out.tz = typeof b.tz === "string" ? b.tz.slice(0, 60) : "UTC";
+  out.hour = Number.isInteger(b.hour) && b.hour >= 0 && b.hour < 24 ? b.hour : 8;
+  out.items = (Array.isArray(b.items) ? b.items : []).slice(0, 500).map(i => ({
+    id: String(i.id || "").slice(0, 40),
+    kind: i.kind === "todo" ? "todo" : "rem",
+    text: String(i.text || "").slice(0, 200),
+    due: typeof i.due === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(i.due) ? i.due.slice(0, 16) : "",
+    done: !!i.done
+  }));
+  return out;
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
+    const store = env.STORE.get(env.STORE.idFromName("main"));
+    try {
+      if (url.pathname === "/api/key") return json({ key: await store.publicKey() });
+      if (req.method !== "POST") return json({ error: "Use POST" }, 405);
+      if ((+req.headers.get("content-length") || 0) > 200000) return json({ error: "Too big" }, 413);
+      const b = clean(await req.json());
+      if (!b) return json({ error: "Bad subscription" }, 400);
+      if (url.pathname === "/api/sync") {
+        if (!b.sub.keys) return json({ error: "Missing keys" }, 400);
+        return json({ ok: await store.save(b) });
+      }
+      if (url.pathname === "/api/unsync") return json({ ok: await store.remove(b.sub.endpoint) });
+      if (url.pathname === "/api/test") { const st = await store.test(b.sub.endpoint); return json({ ok: st >= 200 && st < 300, status: st }); }
+      return json({ error: "Not found" }, 404);
+    } catch (e) {
+      return json({ error: String(e && e.message || e) }, 500);
+    }
+  },
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(env.STORE.get(env.STORE.idFromName("main")).tick());
+  }
+};
