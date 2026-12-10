@@ -93,6 +93,11 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .menu button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:56px;padding:0 18px;border:0;background:none;font-weight:700;text-align:start}
 .menu button+button{border-top:1px solid var(--line)}
 .menu .warn{color:var(--rd)}
+.sw{flex:none;width:51px;height:31px;border-radius:99px;background:#e2e2e7;position:relative;transition:background .2s}
+.sw i{position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
+[aria-checked=true] .sw{background:#34c759}[aria-checked=true] .sw i{transform:translateX(20px)}
+.nstat+button{border-top:1px solid var(--line)}
+.nstat{margin:-4px 0 0;padding:0 18px 14px;color:var(--mute);font-size:14px;font-weight:500}
 .help{background:var(--card);border-radius:24px;padding:18px;color:var(--mute);font-size:15px;margin:0}
 .help b{color:var(--ink)}
 </style>
@@ -101,6 +106,8 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
   <div class="stats" id="pStats"></div>
   <div class="menu">
     <label style="display:flex;align-items:center;gap:10px;min-height:56px;padding:0 18px;font-weight:700;border-bottom:1px solid var(--line)">Name<input id="nameIn" maxlength="40" placeholder="Your name" style="flex:1;border:0;background:none;text-align:end;font-size:16px;outline:none;color:var(--mute)"></label>
+    <button type="button" id="notif" role="switch" aria-checked="true">Notifications<span class="sw"><i></i></span></button>
+    <p class="nstat" id="nStat"></p>
     <button type="button" id="clearDone">Clear done items<span id="nDone" style="color:var(--mute)"></span></button>
     <button type="button" id="wipe" class="warn">Delete everything</button>
   </div>
@@ -234,10 +241,34 @@ function render(){
   const show=groups;
   $('out').innerHTML=show.map(g=>`<div class="card"><div class="ghd"><h2>${g.l}<span>${g.list.length}</span></h2><button data-add="${g.k}">Add</button></div>${g.list.length?`<ul class="list">${g.list.map(row).join('')}</ul>`:`<p class="none">No ${g.l.toLowerCase()} yet.</p>`}</div>`).join('');
 }
+let notifOn=true;try{notifOn=localStorage.getItem(KEY+'-notif')!=='0'}catch(e){}
+const canNotify=()=>'Notification' in window;
+function notifStatus(){
+  $('notif').setAttribute('aria-checked',notifOn);
+  let t;
+  if(!notifOn)t='Off. Due reminders won\'t pop up, chime or notify.';
+  else if(canNotify()&&Notification.permission==='granted')t='On. Your iPhone shows a notification when a reminder is due while Dayli is open. For alerts when it\'s closed, add the reminder to Calendar.';
+  else if(canNotify()&&Notification.permission==='denied')t='On in Dayli, but blocked by your iPhone. Turn it on in Settings → Notifications → Dayli.';
+  else t='On. Reminders pop up with a chime while Dayli is open.'+(canNotify()?'':' To get iPhone notifications, open Dayli from your home screen.');
+  $('nStat').textContent=t;
+}
+$('notif').onclick=async()=>{
+  notifOn=!notifOn;
+  if(notifOn&&canNotify()&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(e){}}
+  try{localStorage.setItem(KEY+'-notif',notifOn?'1':'0')}catch(e){}
+  notifStatus();toast(notifOn?'Notifications on':'Notifications off');if(notifOn)check();
+};
+function sysNotify(it){
+  if(!canNotify()||Notification.permission!=='granted')return;
+  const opts={body:it.text,tag:it.id,icon:'icons/icon-192.png'};
+  const fallback=()=>{try{new Notification('Dayli',opts)}catch(e){}};
+  if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification('Dayli',opts)).catch(fallback);else fallback();
+}
 let myName='';try{myName=localStorage.getItem(KEY+'-name')||''}catch(e){}
 $('nameIn').value=myName;
 $('nameIn').addEventListener('input',e=>{myName=e.target.value.trim();try{localStorage.setItem(KEY+'-name',myName)}catch(x){}$('pName').textContent=myName||'You';$('pAv').textContent=(myName[0]||'D').toUpperCase()});
 function renderProfile(){
+  notifStatus();
   $('pName').textContent=myName||'You';$('pAv').textContent=(myName.trim()[0]||'D').toUpperCase();
   $('pSync').textContent=col?'Synced to your Claude account':'Saved on this iPhone';
   const now=new Date(),c=k=>items.filter(i=>i.kind===k).length;
@@ -331,10 +362,10 @@ function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAud
 document.addEventListener('pointerdown',unlockAudio,{once:true});
 function chime(){try{if(!actx)return;const t=actx.currentTime;[880,1175,1568].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.18);g.gain.linearRampToValueAtTime(.25,t+i*.18+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.18+.5);o.connect(g).connect(actx.destination);o.start(t+i*.18);o.stop(t+i*.18+.55)})}catch(e){}}
 function check(){
-  if(ringing)return;const now=new Date();
+  if(ringing||!notifOn)return;const now=new Date();
   const it=items.find(i=>i.kind==='rem'&&!i.done&&!i.fired&&i.due&&parse(i.due)<=now);
   if(!it)return;
-  ringing=it;$('atxt').textContent=it.text;$('awhen').textContent='Due '+fmt(it.due);$('alarm').hidden=false;chime();
+  ringing=it;$('atxt').textContent=it.text;$('awhen').textContent='Due '+fmt(it.due);$('alarm').hidden=false;chime();sysNotify(it);
 }
 function closeAlarm(fn){if(ringing){fn(ringing);ringing.updated=Date.now();put(ringing)}ringing=null;$('alarm').hidden=true;render();setTimeout(check,400)}
 $('adone').onclick=()=>closeAlarm(it=>{it.done=true;it.fired=true});
