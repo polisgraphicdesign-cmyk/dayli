@@ -190,7 +190,6 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
       <textarea id="body" placeholder="Write your note…" aria-label="Note" maxlength="5000"></textarea>
       <label id="dueRow"><span id="dueLbl">Alert at</span><input id="due" type="datetime-local"></label>
     </div>
-    <div class="quick" id="quick"><button type="button" data-q="60">In 1 hour</button><button type="button" data-q="tonight">Tonight 8 pm</button><button type="button" data-q="tomorrow">Tomorrow 9 am</button><button type="button" data-q="clear">No date</button></div>
     <div class="sb">
       <button class="save" id="save">Save</button>
       <div class="two"><button class="soft" type="button" id="cancel">Cancel</button><button class="del" type="button" id="sDel">Delete</button></div>
@@ -350,7 +349,7 @@ function openSheet(it,k){
 function sheetMode(){
   $('kindLbl').textContent={rem:'Reminder',todo:'To-do',note:'Note'}[kind];document.querySelectorAll('#kindMenu li').forEach(l=>l.setAttribute('aria-selected',l.dataset.k===kind));
   $('seg').hidden=!!editing;
-  $('body').hidden=kind!=='note';$('dueRow').hidden=kind==='note';$('quick').hidden=kind==='note';
+  $('body').hidden=kind!=='note';$('dueRow').hidden=kind==='note';
   $('dueLbl').textContent=kind==='rem'?'Alert at':'Due';
   $('txt').placeholder=kind==='rem'?'Remind me to…':kind==='todo'?'What needs doing?':'Title';
   if(!editing)$('sTitle').textContent='New '+SING[kind];
@@ -368,14 +367,6 @@ document.addEventListener('click',e=>{if(!e.target.closest('.dd')&&!$('kindMenu'
 $('cancel').onclick=closeSheet;$('xClose').onclick=closeSheet;
 $('scrim').addEventListener('touchmove',e=>e.stopPropagation(),{passive:true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('scrim').hidden)closeSheet()});
-$('quick').addEventListener('click',e=>{
-  const q=e.target.dataset.q;if(!q)return;if(q==='clear'){$('due').value='';return}
-  const d=new Date();
-  if(q==='60')d.setMinutes(d.getMinutes()+60);
-  else if(q==='tonight'){d.setHours(20,0,0,0);if(d<new Date())d.setDate(d.getDate()+1)}
-  else{d.setDate(d.getDate()+1);d.setHours(9,0,0,0)}
-  $('due').value=toLocal(d);
-});
 $('f').addEventListener('submit',e=>{
   e.preventDefault();
   const text=$('txt').value.trim();if(!text)return;
