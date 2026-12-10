@@ -1,5 +1,5 @@
 // Dayli offline cache. Change VERSION when you update the app so phones pick up the new files.
-const VERSION = 'dayli-v12';
+const VERSION = 'dayli-v13';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/dayli-180.png', 'icons/dayli-192.png', 'icons/dayli-512.png'];
 
 self.addEventListener('install', e => {
@@ -14,7 +14,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, e.request.mode === 'navigate' || e.request.destination === 'document' ? { cache: 'no-store' } : {})
       .then(res => {
         if (res.ok && new URL(e.request.url).origin === location.origin) {
           const copy = res.clone();
