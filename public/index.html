@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <title>Dayli</title>
-<meta name="claude:search" content="A simple light reminders, to-do and notes app with a floating bottom menu: Overview, a big orange add button, and Profile. The overview lists every item grouped by category with filter chips, as rounded white cards with letter avatars and round buttons for calendar alerts and delete. Reminders chime when due and can be saved to the iPhone calendar.">
+<meta name="claude:search" content="A simple light reminders, to-do and notes app with a floating bottom menu: Overview, a big orange add button, and Profile. The overview lists every item grouped by category in cards, as rounded white cards with letter avatars and round buttons for calendar alerts and delete. Reminders chime when due and can be saved to the iPhone calendar.">
 <meta name="description" content="Dayli: simple reminders, to-dos and notes for your phone.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -49,7 +49,6 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 <header class="top"><h1 id="title">Dayli</h1><p id="sub">&nbsp;</p></header>
 
 <section id="vOver">
-  <div class="chips" id="chips"></div>
 
 <style>
 .card{background:var(--card);border-radius:24px;overflow:hidden;margin-bottom:14px}
@@ -231,9 +230,8 @@ function render(){
   $('sub').textContent=new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'});
   if(view==='prof')return renderProfile();
   const groups=CATS.map(([k,l])=>({k,l,list:sorted(k)}));
-  $('chips').innerHTML=[['all','All',items.length]].concat(groups.map(g=>[g.k,g.l,g.list.length])).map(([k,l,n])=>`<button class="chip" data-f="${k}" aria-pressed="${filter===k}">${l}<b>${n}</b></button>`).join('');
   if(!items.length){$('out').innerHTML=`<div class="card"><div class="empty"><b>Nothing here yet</b>Tap + to add a reminder, to-do or note.</div></div>`;return}
-  const show=filter==='all'?groups:groups.filter(g=>g.k===filter);
+  const show=groups;
   $('out').innerHTML=show.map(g=>`<div class="card"><div class="ghd"><h2>${g.l}<span>${g.list.length}</span></h2><button data-add="${g.k}">Add</button></div>${g.list.length?`<ul class="list">${g.list.map(row).join('')}</ul>`:`<p class="none">No ${g.l.toLowerCase()} yet.</p>`}</div>`).join('');
 }
 let myName='';try{myName=localStorage.getItem(KEY+'-name')||''}catch(e){}
@@ -295,9 +293,8 @@ function remove(it){items=items.filter(i=>i.id!==it.id);lastDeleted=[it];drop(it
 $('undo').onclick=()=>{if(lastDeleted){lastDeleted.forEach(i=>{items.push(i);put(i)});lastDeleted=null;render()}$('toast').hidden=true};
 function toast(msg,undo){$('tmsg').textContent=msg;$('undo').hidden=!undo;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,5000)}
 
-$('plus').onclick=()=>openSheet(null,filter==='all'?'rem':filter);
+$('plus').onclick=()=>openSheet(null,'rem');
 document.querySelector('.nav').addEventListener('click',e=>{const b=e.target.closest('.nb');if(b){view=b.dataset.v;wipeArmed=0;render();window.scrollTo({top:0})}});
-$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){filter=b.dataset.f;try{localStorage.setItem(KEY+'-f',filter)}catch(x){}render()}});
 $('out').addEventListener('click',e=>{
   const g=e.target.closest('[data-add]');if(g){openSheet(null,g.dataset.add);return}
   const b=e.target.closest('[data-a]');if(!b)return;
