@@ -25,6 +25,9 @@
 html[data-mode=dark]{color-scheme:dark;--bg:#000;--card:#1c1c1e;--ink:#f5f5f7;--mute:#98989f;--line:#2c2c2e;--soft:#2c2c2e;--amT:#3a2c14;--am:#f0b54a;--rdT:#3b1a1a;--rd:#ff6b5e;--gn:#30d158;--onInk:#000;--glass:rgba(28,28,30,.9);--pop:#2c2c2e;--ring:#48484a;--swOff:#39393d}
 html[data-mode=dark] .ddm li i{background:#3a3a3c}html[data-mode=dark] .ddm li[aria-selected=true] i{background:var(--or);color:#fff}html[data-mode=dark] .ddm li:hover,html[data-mode=dark] .ddm li:focus{background:#3a3a3c}
 *{box-sizing:border-box;min-width:0}
+*,*::before,*::after{animation:none!important}
+#kindBtn svg{transition:none!important}
+html,body{overscroll-behavior:none}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Arial,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
