@@ -234,7 +234,7 @@ const I={
  bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
  del:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>',
  ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'};
-const CATS=[['rem','Reminders'],['todo','To-dos'],['note','Notes']];
+const CATS=[['rem','Reminders']];
 const SING={rem:'reminder',todo:'to-do',note:'note'};
 
 let items=[],view='over',filter='all',editing=null,kind='rem',lastDeleted=null,col=null,dl=null,toastT,wipeArmed=0,pushSub=null,syncT;
@@ -263,7 +263,7 @@ function render(){
   $('sub').textContent=new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'});
   if(view==='prof')return renderProfile();
   const groups=CATS.map(([k,l])=>({k,l,list:sorted(k)}));
-  if(!items.length){$('out').innerHTML=`<div class="card"><div class="empty"><b>Nothing here yet</b>Tap + to add a reminder, to-do or note.</div></div>`;return}
+  if(!items.some(i=>i.kind==='rem')){$('out').innerHTML=`<div class="card"><div class="empty"><b>Nothing here yet</b>Tap + to add a reminder.</div></div>`;return}
   const show=groups;
   $('out').innerHTML=show.map(g=>`<div class="card"><div class="ghd"><h2>${g.l}<span>${g.list.length}</span></h2><button data-add="${g.k}">Add</button></div>${g.list.length?`<ul class="list">${g.list.map(row).join('')}</ul>`:`<p class="none">No ${g.l.toLowerCase()} yet.</p>`}</div>`).join('');
 }
@@ -313,7 +313,7 @@ async function unsubscribePush(){
 function syncPush(now){
   if(!pushSub||!notifOn)return Promise.resolve();
   clearTimeout(syncT);
-  const go=()=>postJSON('/api/sync',{sub:pushSub.toJSON(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone,hour:8,items:items.filter(i=>i.kind!=='note').map(({id,kind,text,due,done})=>({id,kind,text,due,done}))}).catch(()=>{});
+  const go=()=>postJSON('/api/sync',{sub:pushSub.toJSON(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone,hour:8,items:items.filter(i=>i.kind==='rem').map(({id,kind,text,due,done})=>({id,kind,text,due,done}))}).catch(()=>{});
   if(now)return go();
   syncT=setTimeout(go,1500);return Promise.resolve();
 }
@@ -337,14 +337,14 @@ function renderProfile(){
   $('pSync').textContent=col?'Synced to your Claude account':'Saved on this iPhone';
   const now=new Date(),c=k=>items.filter(i=>i.kind===k).length;
   const done=items.filter(i=>i.done).length,over=items.filter(i=>i.kind!=='note'&&!i.done&&i.due&&parse(i.due)<now).length;
-  $('pStats').innerHTML=[[c('rem'),'Reminders'],[c('todo'),'To-dos'],[c('note'),'Notes'],[done,'Done'],].map(([n,l])=>`<div class="stat"><strong>${n}</strong><span>${l}</span></div>`).join('')+(over?`<div class="stat" style="grid-column:1/-1"><strong style="color:var(--rd)">${over}</strong><span>Overdue</span></div>`:'');
+  $('pStats').innerHTML=[[items.filter(i=>i.kind==='rem'&&!i.done).length,'Upcoming'],[items.filter(i=>i.kind==='rem'&&i.done).length,'Done']].map(([n,l])=>`<div class="stat"><strong>${n}</strong><span>${l}</span></div>`).join('')+(over?`<div class="stat" style="grid-column:1/-1"><strong style="color:var(--rd)">${over}</strong><span>Overdue</span></div>`:'');
   $('nDone').textContent=done||'';
   $('wipe').textContent=wipeArmed?'Tap again to delete all '+items.length:'Delete everything';
 }
 
 /* sheet */
 function openSheet(it,k){
-  editing=it?it.id:null;kind=it?it.kind:(k||'rem');
+  editing=it?it.id:null;kind=it?it.kind:'rem';
   $('f').reset();
   if(it){$('txt').value=it.text;$('body').value=it.body||'';$('due').value=it.due||''}
   $('sTitle').textContent=(it?'Edit ':'New ')+SING[kind];
@@ -353,7 +353,7 @@ function openSheet(it,k){
 }
 function sheetMode(){
   $('kindLbl').textContent={rem:'Reminder',todo:'To-do',note:'Note'}[kind];document.querySelectorAll('#kindMenu li').forEach(l=>l.setAttribute('aria-selected',l.dataset.k===kind));
-  $('seg').hidden=!!editing;
+  $('seg').hidden=true;
   $('body').hidden=kind!=='note';$('dueRow').hidden=kind==='note';
   $('dueLbl').textContent=kind==='rem'?'Alert at':'Due';
   $('txt').placeholder=kind==='rem'?'Remind me to…':kind==='todo'?'What needs doing?':'Title';
