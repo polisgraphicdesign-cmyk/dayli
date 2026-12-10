@@ -14,17 +14,15 @@
 <title>Dayli</title>
 <meta name="claude:search" content="A simple light reminders, to-do and notes app with a floating bottom menu: Overview, a big orange add button, and Profile. The overview lists every item grouped by category in cards, as rounded white cards with letter avatars and round buttons for calendar alerts and delete. Reminders chime when due and can be saved to the iPhone calendar.">
 <meta name="description" content="Dayli: simple reminders, to-dos and notes for your phone.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: simple, calm, light iPhone utility
    IDEA: a native iOS app: white cards on system grey, floating three-item menu
    PICTURE: the list itself in rounded cards, orange add button
-   COLOUR and TYPE: light only; grey #f2f2f7, white, black, orange accent, amber/red tints; Manrope
+   COLOUR and TYPE: light only; grey #f2f2f7, white, black, orange accent, amber/red tints; SF Pro
    LAYOUT: one column max 600px, header, chips, cards, fixed bottom menu */
 :root{color-scheme:light only;--bg:#f2f2f7;--card:#fff;--ink:#0b0b0c;--mute:#7c7c84;--line:#e6e6eb;--soft:#ececf1;--or:#f05a28;--amT:#fdecd2;--am:#b87100;--rdT:#fde3e3;--rd:#d92f23;--gn:#1e9e5c}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Manrope,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Arial,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--or);outline-offset:2px}
 .wrap{max-width:600px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(130px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
