@@ -120,9 +120,21 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
     <p class="nstat" id="nStat"></p>
     <button type="button" id="testPush" hidden>Send a test notification</button>
     <button type="button" id="clearDone">Clear done items<span id="nDone" style="color:var(--mute)"></span></button>
+    <button type="button" id="openArch">Deleted reminders<span style="color:var(--mute)"><span id="nArch"></span> ›</span></button>
     <button type="button" id="wipe" class="warn">Delete everything</button>
   </div>
   <p class="help"><b>Alerts.</b> With Notifications on, you get a summary of today every morning at 8:00, and each reminder notifies you when it's due, even when Dayli is closed.</p>
+</section>
+
+<style>
+.back{border:0;background:none;color:var(--or);font-weight:700;font-size:17px;min-height:44px;padding:0 4px;margin:-6px 0 6px}
+.ic.gr{background:var(--soft);color:var(--ink)}
+.arch .main{cursor:default}
+</style>
+<section id="vArch" hidden>
+  <button type="button" class="back" id="archBack">‹ Profile</button>
+  <div id="archOut"></div>
+  <div class="menu" id="archMenu"><button type="button" id="archEmpty" class="warn">Empty deleted reminders</button></div>
 </section>
 </div>
 
@@ -262,11 +274,12 @@ function row(it){
 }
 
 function render(){
-  document.querySelectorAll('.nb').forEach(b=>{if(b.dataset.v===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-  $('vOver').hidden=view!=='over';$('vProf').hidden=view!=='prof';
-  $('title').textContent=view==='over'?'Dayli':'Profile';
+  document.querySelectorAll('.nb').forEach(b=>{if(b.dataset.v===(view==='arch'?'prof':view))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  $('vOver').hidden=view!=='over';$('vProf').hidden=view!=='prof';$('vArch').hidden=view!=='arch';
+  $('title').textContent=view==='over'?'Dayli':view==='arch'?'Deleted':'Profile';
   $('sub').textContent=new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'});
   if(view==='prof')return renderProfile();
+  if(view==='arch')return renderArch();
   const groups=CATS.map(([k,l])=>({k,l,list:sorted(k)}));
   if(!items.some(i=>i.kind==='rem')){$('out').innerHTML=`<div class="card"><div class="empty"><b>Nothing here yet</b>Tap + to add a reminder.</div></div>`;return}
   const show=groups;
@@ -343,7 +356,7 @@ function renderProfile(){
   const now=new Date(),c=k=>items.filter(i=>i.kind===k).length;
   const done=items.filter(i=>i.done).length,over=items.filter(i=>i.kind!=='note'&&!i.done&&i.due&&parse(i.due)<now).length;
   $('pStats').innerHTML=[[items.filter(i=>i.kind==='rem'&&!i.done).length,'Upcoming'],[items.filter(i=>i.kind==='rem'&&i.done).length,'Done']].map(([n,l])=>`<div class="stat"><strong>${n}</strong><span>${l}</span></div>`).join('')+(over?`<div class="stat" style="grid-column:1/-1"><strong style="color:var(--rd)">${over}</strong><span>Overdue</span></div>`:'');
-  $('nDone').textContent=done||'';
+  $('nDone').textContent=done||'';$('nArch').textContent=arch.length||'';
   $('wipe').textContent=wipeArmed?'Tap again to delete all '+items.length:'Delete everything';
 }
 
@@ -388,8 +401,36 @@ $('f').addEventListener('submit',e=>{
 });
 $('sDel').onclick=()=>{const it=items.find(i=>i.id===editing);closeSheet();if(it)remove(it)};
 
-function remove(it){items=items.filter(i=>i.id!==it.id);lastDeleted=[it];drop(it.id);render();toast('Deleted “'+it.text.slice(0,24)+'”',true)}
-$('undo').onclick=()=>{if(lastDeleted){lastDeleted.forEach(i=>{items.push(i);put(i)});lastDeleted=null;render()}$('toast').hidden=true};
+let arch=[];try{arch=JSON.parse(localStorage.getItem(KEY+'-arch'))||[]}catch(e){arch=[]}
+let archArmed=0;
+const saveArch=()=>{arch=arch.slice(-500);try{localStorage.setItem(KEY+'-arch',JSON.stringify(arch))}catch(e){}};
+const archive=list=>{const t=Date.now();list.forEach(i=>arch.push({...i,deletedAt:t}));saveArch()};
+const dayLabel=ms=>{const d=new Date(ms),diff=Math.round((sod(new Date())-sod(d))/864e5);return diff===0?'Today':diff===1?'Yesterday':d.toLocaleDateString([], {weekday:'long',day:'numeric',month:'long',year:sod(d).getFullYear()===new Date().getFullYear()?undefined:'numeric'})};
+const RESTORE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
+function renderArch(){
+  $('archMenu').hidden=!arch.length;
+  $('archEmpty').textContent=archArmed?'Tap again to empty '+arch.length:'Empty deleted reminders';
+  if(!arch.length){$('archOut').innerHTML='<div class="card"><div class="empty"><b>Nothing deleted</b>Reminders you delete are kept here by date.</div></div>';return}
+  const groups=new Map();
+  [...arch].sort((a,b)=>b.deletedAt-a.deletedAt).forEach(a=>{const k=sod(new Date(a.deletedAt)).getTime();if(!groups.has(k))groups.set(k,[]);groups.get(k).push(a)});
+  $('archOut').innerHTML=[...groups].map(([k,list])=>`<div class="card arch"><div class="ghd"><h2>${esc(dayLabel(k))}<span>${list.length}</span></h2></div><ul class="list">${list.map(a=>`<li class="it" data-aid="${esc(a.id+'|'+a.deletedAt)}"><div class="main"><strong>${esc(a.text)}</strong><small>${a.due?'Was due '+esc(fmt(a.due)):'No date'} · deleted ${esc(new Date(a.deletedAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))}</small></div><span class="acts"><button class="ic gr" data-r="restore" aria-label="Restore">${RESTORE}</button><button class="ic rd" data-r="purge" aria-label="Delete forever">${I.del}</button></span></li>`).join('')}</ul></div>`).join('');
+}
+$('openArch').onclick=()=>{view='arch';archArmed=0;render();window.scrollTo({top:0})};
+$('archBack').onclick=()=>{view='prof';render();window.scrollTo({top:0})};
+$('archOut').addEventListener('click',e=>{
+  const b=e.target.closest('[data-r]');if(!b)return;
+  const key=b.closest('.it').dataset.aid,a=arch.find(x=>x.id+'|'+x.deletedAt===key);if(!a)return;
+  arch=arch.filter(x=>x!==a);saveArch();
+  if(b.dataset.r==='restore'){const it={...a};delete it.deletedAt;it.fired=it.fired||!!(it.due&&parse(it.due)<new Date());it.updated=Date.now();items.push(it);put(it);toast('Restored')}
+  else toast('Deleted forever');
+  render();
+});
+$('archEmpty').onclick=()=>{
+  if(!archArmed){archArmed=1;render();setTimeout(()=>{archArmed=0;if(view==='arch')render()},4000);return}
+  arch=[];saveArch();archArmed=0;render();toast('Emptied');
+};
+function remove(it){items=items.filter(i=>i.id!==it.id);lastDeleted=[it];archive([it]);drop(it.id);render();toast('Deleted “'+it.text.slice(0,24)+'”',true)}
+$('undo').onclick=()=>{if(lastDeleted){const ids=new Set(lastDeleted.map(i=>i.id));arch=arch.filter(a=>!ids.has(a.id));saveArch();lastDeleted.forEach(i=>{items.push(i);put(i)});lastDeleted=null;render()}$('toast').hidden=true};
 function toast(msg,undo){$('tmsg').textContent=msg;$('undo').hidden=!undo;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,5000)}
 
 $('plus').onclick=()=>openSheet(null,'rem');
@@ -403,11 +444,11 @@ $('out').addEventListener('click',e=>{
   else if(a==='edit')openSheet(it);
   else if(a==='del')remove(it);
 });
-$('clearDone').onclick=()=>{const gone=items.filter(i=>i.done);if(!gone.length){toast('Nothing done yet');return}items=items.filter(i=>!i.done);gone.forEach(i=>drop(i.id));lastDeleted=gone;render();toast('Cleared '+gone.length+' done',true)};
+$('clearDone').onclick=()=>{const gone=items.filter(i=>i.done);if(!gone.length){toast('Nothing done yet');return}items=items.filter(i=>!i.done);archive(gone);gone.forEach(i=>drop(i.id));lastDeleted=gone;render();toast('Cleared '+gone.length+' done',true)};
 $('wipe').onclick=()=>{
   if(!items.length){toast('Nothing to delete');return}
   if(!wipeArmed){wipeArmed=1;render();setTimeout(()=>{wipeArmed=0;if(view==='prof')render()},4000);return}
-  const gone=items;items=[];gone.forEach(i=>drop(i.id));lastDeleted=gone;wipeArmed=0;render();toast('Deleted everything',true);
+  const gone=items;items=[];archive(gone);gone.forEach(i=>drop(i.id));lastDeleted=gone;wipeArmed=0;render();toast('Deleted everything',true);
 };
 
 /* calendar alert (.ics) */
