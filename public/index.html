@@ -240,6 +240,17 @@ html[data-mode=dark] .plus{box-shadow:0 0 0 1.5px #3a3a3c}
 .alarm .aok{background:rgba(120,120,128,.18);color:var(--ink)}
 .alarm .two button{min-height:50px;border:0;border-radius:14px;font-weight:800}
 </style>
+<style>
+.cfm{position:fixed;inset:0;z-index:12;background:rgba(0,0,0,.4);display:grid;place-items:center;padding:24px}
+.cbox{width:100%;max-width:340px;background:var(--pop);border-radius:24px;padding:22px 18px 18px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.cbox h2{margin:0 0 6px;font-size:20px;font-weight:800}
+.cbox p{margin:0 0 18px;color:var(--mute);font-size:15px;font-weight:500;overflow-wrap:anywhere}
+.cbox .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cbox button{min-height:50px;border:0;border-radius:14px;font-weight:800;font-size:16px}
+.cbox .cno{background:rgba(120,120,128,.18);color:var(--ink)}
+.cbox .cyes{background:var(--rd);color:#fff}
+</style>
+<div class="cfm" id="cfm" hidden><div class="cbox" role="alertdialog" aria-modal="true" aria-labelledby="cT" aria-describedby="cM"><h2 id="cT"></h2><p id="cM"></p><div class="two"><button type="button" class="cno" id="cNo">Cancel</button><button type="button" class="cyes" id="cYes">Delete</button></div></div></div>
 <div class="toast" id="toast" hidden><span id="tmsg"></span><button id="undo" type="button">Undo</button></div>
 <div class="alarm" id="alarm" role="alertdialog" aria-live="assertive" hidden>
   <h2 id="atxt"></h2><p id="awhen"></p>
@@ -415,7 +426,7 @@ $('f').addEventListener('submit',e=>{
   else{const it={id:uid(),kind,text,body,due,done:false,fired:false,created:now,updated:now};items.push(it);put(it);toast('Added '+SING[kind])}
   closeSheet();view='over';render();
 });
-$('sDel').onclick=()=>{const it=items.find(i=>i.id===editing);closeSheet();if(it)remove(it)};
+$('sDel').onclick=async()=>{const it=items.find(i=>i.id===editing);if(!it)return;if(!await askDelete('Delete reminder?',q(it.text)+' will move to Deleted reminders in Profile.'))return;closeSheet();remove(it)};
 
 let arch=[];try{arch=JSON.parse(localStorage.getItem(KEY+'-arch'))||[]}catch(e){arch=[]}
 let archArmed=0;
@@ -433,18 +444,31 @@ function renderArch(){
 }
 $('openArch').onclick=()=>{view='arch';archArmed=0;render();window.scrollTo({top:0})};
 $('archBack').onclick=()=>{view='prof';render();window.scrollTo({top:0})};
-$('archOut').addEventListener('click',e=>{
+$('archOut').addEventListener('click',async e=>{
   const b=e.target.closest('[data-r]');if(!b)return;
   const key=b.closest('.it').dataset.aid,a=arch.find(x=>x.id+'|'+x.deletedAt===key);if(!a)return;
+  if(b.dataset.r==='purge'&&!await askDelete('Delete forever?',q(a.text)+' will be gone for good. This can\'t be undone.','Delete forever'))return;
   arch=arch.filter(x=>x!==a);saveArch();
   if(b.dataset.r==='restore'){const it={...a};delete it.deletedAt;it.fired=it.fired||!!(it.due&&parse(it.due)<new Date());it.updated=Date.now();items.push(it);put(it);toast('Restored')}
   else toast('Deleted forever');
   render();
 });
 $('archEmpty').onclick=()=>{
-  if(!archArmed){archArmed=1;render();setTimeout(()=>{archArmed=0;if(view==='arch')render()},4000);return}
-  arch=[];saveArch();archArmed=0;render();toast('Emptied');
+  askDelete('Empty deleted reminders?','All '+arch.length+' deleted reminders will be gone for good. This can\'t be undone.','Empty').then(ok=>{if(!ok)return;
+  arch=[];saveArch();archArmed=0;render();toast('Emptied')});
 };
+let cfmDone=null;
+function askDelete(title,msg,yes){
+  return new Promise(res=>{
+    $('cT').textContent=title;$('cM').textContent=msg;$('cYes').textContent=yes||'Delete';
+    $('cfm').hidden=false;cfmDone=ok=>{$('cfm').hidden=true;cfmDone=null;res(ok)};$('cNo').focus();
+  });
+}
+$('cNo').onclick=()=>cfmDone&&cfmDone(false);
+$('cYes').onclick=()=>cfmDone&&cfmDone(true);
+$('cfm').addEventListener('click',e=>{if(e.target===$('cfm')&&cfmDone)cfmDone(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cfmDone){e.stopImmediatePropagation();cfmDone(false)}},true);
+const q=t=>'“'+(t.length>40?t.slice(0,40)+'…':t)+'”';
 function remove(it){items=items.filter(i=>i.id!==it.id);lastDeleted=[it];archive([it]);drop(it.id);render();toast('Deleted “'+it.text.slice(0,24)+'”',true)}
 $('undo').onclick=()=>{if(lastDeleted){const ids=new Set(lastDeleted.map(i=>i.id));arch=arch.filter(a=>!ids.has(a.id));saveArch();lastDeleted.forEach(i=>{items.push(i);put(i)});lastDeleted=null;render()}$('toast').hidden=true};
 function toast(msg,undo){$('tmsg').textContent=msg;$('undo').hidden=!undo;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,5000)}
@@ -458,13 +482,13 @@ $('out').addEventListener('click',e=>{
   const a=b.dataset.a;
   if(a==='tick'){it.done=!it.done;it.updated=Date.now();put(it);render()}
   else if(a==='edit')openSheet(it);
-  else if(a==='del')remove(it);
+  else if(a==='del')askDelete('Delete reminder?',q(it.text)+' will move to Deleted reminders in Profile.').then(ok=>{if(ok)remove(it)});
 });
 $('clearDone').onclick=()=>{const gone=items.filter(i=>i.done);if(!gone.length){toast('Nothing done yet');return}items=items.filter(i=>!i.done);archive(gone);gone.forEach(i=>drop(i.id));lastDeleted=gone;render();toast('Cleared '+gone.length+' done',true)};
 $('wipe').onclick=()=>{
   if(!items.length){toast('Nothing to delete');return}
-  if(!wipeArmed){wipeArmed=1;render();setTimeout(()=>{wipeArmed=0;if(view==='prof')render()},4000);return}
-  const gone=items;items=[];archive(gone);gone.forEach(i=>drop(i.id));lastDeleted=gone;wipeArmed=0;render();toast('Deleted everything',true);
+  askDelete('Delete everything?','All '+items.length+' reminders will move to Deleted reminders in Profile.','Delete all').then(ok=>{if(!ok)return;
+  const gone=items;items=[];archive(gone);gone.forEach(i=>drop(i.id));lastDeleted=gone;wipeArmed=0;render();toast('Deleted everything',true)});
 };
 
 /* calendar alert (.ics) */
