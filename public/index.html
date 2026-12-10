@@ -147,7 +147,18 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--soft);border-radius:14px;padding:4px;margin-bottom:12px}
 .seg button{min-height:42px;border:0;border-radius:11px;background:none;font-weight:700}
 .typ{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border-radius:18px;padding:0 6px 0 14px;min-height:54px;margin-bottom:12px;font-weight:700}
-.typ select{-webkit-appearance:none;appearance:none;border:0;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f05a28' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 8px center/18px;padding:12px 34px 12px 10px;font:inherit;font-size:17px;font-weight:700;color:var(--or);min-height:48px;text-align:end;cursor:pointer}
+.dd{position:relative}
+#kindBtn{display:flex;align-items:center;gap:6px;border:0;background:none;color:var(--or);font-size:17px;font-weight:700;min-height:48px;padding:0 10px;border-radius:12px}
+#kindBtn svg{width:18px;height:18px;transition:transform .2s}
+#kindBtn[aria-expanded=true]{background:var(--soft)}#kindBtn[aria-expanded=true] svg{transform:rotate(180deg)}
+.ddm{position:absolute;right:0;top:calc(100% + 8px);z-index:3;width:230px;margin:0;padding:6px;list-style:none;background:#fff;border-radius:20px;box-shadow:0 14px 36px rgba(0,0,0,.14),0 0 0 1px var(--line);animation:pop .16s ease-out;transform-origin:top right}
+@keyframes pop{from{opacity:0;transform:scale(.95)}}
+.ddm li{display:flex;align-items:center;gap:12px;min-height:50px;padding:0 10px;border-radius:14px;font-weight:700;font-size:17px;cursor:pointer}
+.ddm li:hover,.ddm li:focus{background:var(--bg);outline:none}
+.ddm li i{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--soft);color:var(--ink)}
+.ddm li i svg{width:19px;height:19px}
+.ddm li b{margin-left:auto;color:var(--or);visibility:hidden}.ddm li b svg{width:18px;height:18px}
+.ddm li[aria-selected=true] i{background:var(--or);color:#fff}.ddm li[aria-selected=true] b{visibility:visible}
 .fbox{background:var(--card);border-radius:18px;padding:4px 14px;margin-bottom:12px}
 .fbox input,.fbox textarea{width:100%;border:0;background:none;font-size:17px;padding:12px 0;min-height:48px;outline:none}
 .fbox textarea{min-height:110px;resize:vertical;border-top:1px solid var(--line)}
@@ -163,7 +174,13 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
   <form class="sheet" id="f" autocomplete="off" role="dialog" aria-modal="true" aria-labelledby="sTitle">
     <div class="shd"><button type="button" id="xClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <h2 id="sTitle">New reminder</h2>
-    <label class="typ" id="seg"><span>Type</span><select id="kindSel" aria-label="Type"><option value="rem">Reminder</option><option value="todo">To-do</option><option value="note">Note</option></select></label>
+    <div class="typ" id="seg"><span>Type</span><div class="dd">
+      <button type="button" id="kindBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Type"><span id="kindLbl">Reminder</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg></button>
+      <ul class="ddm" id="kindMenu" role="listbox" aria-label="Type" hidden>
+        <li role="option" data-k="rem" tabindex="-1"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></i>Reminder<b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></li>
+        <li role="option" data-k="todo" tabindex="-1"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M8 12.2l2.8 2.8L16 9.5"/></svg></i>To-do<b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></li>
+        <li role="option" data-k="note" tabindex="-1"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3.5H7a2.5 2.5 0 0 0-2.5 2.5v12A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5V9z"/><path d="M14 3.5V9h5.5M8.5 13h7M8.5 16.5h5"/></svg></i>Note<b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></li>
+      </ul></div></div>
     <div class="fbox">
       <input id="txt" placeholder="Title" aria-label="Title" required maxlength="200">
       <textarea id="body" placeholder="Write your note…" aria-label="Note" maxlength="5000"></textarea>
@@ -317,10 +334,10 @@ function openSheet(it,k){
   if(it){$('txt').value=it.text;$('body').value=it.body||'';$('due').value=it.due||''}
   $('sTitle').textContent=(it?'Edit ':'New ')+SING[kind];
   $('sDel').hidden=!it;
-  sheetMode();$('scrim').hidden=false;$('scrim').scrollTop=0;document.body.style.overflow='hidden';setTimeout(()=>$('txt').focus(),60);unlockAudio();
+  ddOpen(false);sheetMode();$('scrim').hidden=false;$('scrim').scrollTop=0;document.body.style.overflow='hidden';setTimeout(()=>$('txt').focus(),60);unlockAudio();
 }
 function sheetMode(){
-  $('kindSel').value=kind;
+  $('kindLbl').textContent={rem:'Reminder',todo:'To-do',note:'Note'}[kind];document.querySelectorAll('#kindMenu li').forEach(l=>l.setAttribute('aria-selected',l.dataset.k===kind));
   $('seg').hidden=!!editing;
   $('body').hidden=kind!=='note';$('dueRow').hidden=kind==='note';$('quick').hidden=kind==='note';
   $('dueLbl').textContent=kind==='rem'?'Alert at':'Due';
@@ -328,7 +345,15 @@ function sheetMode(){
   if(!editing)$('sTitle').textContent='New '+SING[kind];
 }
 const closeSheet=()=>{$('scrim').hidden=true;editing=null;document.body.style.overflow=''};
-$('kindSel').addEventListener('change',e=>{kind=e.target.value;sheetMode()});
+const ddOpen=o=>{$('kindMenu').hidden=!o;$('kindBtn').setAttribute('aria-expanded',o);if(o)($('kindMenu').querySelector('[aria-selected=true]')||$('kindMenu').firstElementChild).focus()};
+$('kindBtn').onclick=e=>{e.stopPropagation();ddOpen($('kindMenu').hidden)};
+$('kindMenu').addEventListener('click',e=>{const l=e.target.closest('li');if(l){kind=l.dataset.k;ddOpen(false);sheetMode()}});
+$('kindMenu').addEventListener('keydown',e=>{const ls=[...$('kindMenu').children],i=ls.indexOf(document.activeElement);
+  if(e.key==='ArrowDown'){e.preventDefault();ls[(i+1)%ls.length].focus()}
+  else if(e.key==='ArrowUp'){e.preventDefault();ls[(i+ls.length-1)%ls.length].focus()}
+  else if(e.key==='Enter'||e.key===' '){e.preventDefault();document.activeElement.click();$('kindBtn').focus()}
+  else if(e.key==='Escape'){e.stopPropagation();ddOpen(false);$('kindBtn').focus()}});
+document.addEventListener('click',e=>{if(!e.target.closest('.dd')&&!$('kindMenu').hidden)ddOpen(false)});
 $('cancel').onclick=closeSheet;$('xClose').onclick=closeSheet;
 $('scrim').addEventListener('touchmove',e=>e.stopPropagation(),{passive:true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('scrim').hidden)closeSheet()});
