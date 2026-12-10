@@ -70,20 +70,35 @@ function localParts(tz, ms = Date.now()) {
   return { date, hh: +p.hour, iso: `${date}T${p.hour}:${p.minute}` };
 }
 
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const shortDate = due => `${+due.slice(8, 10)} ${MON[+due.slice(5, 7) - 1]}`;
+
+// Morning summary: the full list of today, overdue and open to-dos, one per line.
 export function morning(dev) {
   const L = localParts(dev.tz);
   const open = dev.items.filter(i => !i.done);
-  const today = open.filter(i => i.due && i.due.slice(0, 10) === L.date).sort((a, b) => a.due.localeCompare(b.due));
-  const overdue = open.filter(i => i.due && i.due.slice(0, 10) < L.date).length;
-  const undated = open.filter(i => i.kind === "todo" && !i.due).length;
-  let body = today.length
-    ? today.slice(0, 4).map(i => (i.kind === "rem" ? i.due.slice(11, 16) + " " : "") + i.text).join(" · ") + (today.length > 4 ? ` +${today.length - 4} more` : "")
-    : "Nothing due today.";
-  const extra = [];
-  if (overdue) extra.push(`${overdue} overdue`);
-  if (undated) extra.push(`${undated} open to-do${undated > 1 ? "s" : ""}`);
-  if (extra.length) body += "\n" + extra.join(" · ");
-  return { title: today.length ? `Good morning · ${today.length} today` : "Good morning", body: body.slice(0, 300), tag: "dayli-morning" };
+  const byDue = (a, b) => a.due.localeCompare(b.due);
+  const today = open.filter(i => i.due && i.due.slice(0, 10) === L.date).sort(byDue);
+  const overdue = open.filter(i => i.due && i.due.slice(0, 10) < L.date).sort(byDue);
+  const todos = open.filter(i => i.kind === "todo" && !i.due);
+  const sections = [];
+  if (today.length) sections.push(["Today", today.map(i => `• ${i.kind === "rem" ? i.due.slice(11, 16) + " " : ""}${i.text}`)]);
+  if (overdue.length) sections.push(["Overdue", overdue.map(i => `• ${i.text} (${shortDate(i.due)})`)]);
+  if (todos.length) sections.push(["To-dos", todos.map(i => `• ${i.text}`)]);
+  // Web push payloads are limited to about 4 KB, so very long lists end with "+N more".
+  const lines = [];
+  let bytes = 0, left = 0;
+  for (const [head, rows] of sections) {
+    const add = [head, ...rows];
+    for (let k = 0; k < add.length; k++) {
+      const b = enc.encode(add[k] + "\n").length;
+      if (bytes + b > 3000) { left += rows.length - Math.max(0, k - 1); break; }
+      lines.push(add[k]); bytes += b;
+    }
+  }
+  if (left) lines.push(`+${left} more in Dayli`);
+  const body = lines.length ? lines.join("\n") : "Nothing due today. Enjoy your day.";
+  return { title: today.length ? `Good morning · ${today.length} today` : "Good morning", body, tag: "dayli-morning" };
 }
 
 async function idOf(endpoint) {
