@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dayli">
+<meta name="theme-color" content="#f2f2f7">
+<meta name="color-scheme" content="light only">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>Dayli</title>
+<meta name="claude:search" content="A simple light reminders, to-do and notes app with a floating bottom menu: Overview, a big orange add button, and Profile. The overview lists every item grouped by category with filter chips, as rounded white cards with letter avatars and round buttons for calendar alerts and delete. Reminders chime when due and can be saved to the iPhone calendar.">
+<meta name="description" content="Dayli: simple reminders, to-dos and notes for your phone.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: simple, calm, light iPhone utility
+   IDEA: a native iOS app: white cards on system grey, floating three-item menu
+   PICTURE: the list itself in rounded cards, orange add button
+   COLOUR and TYPE: light only; grey #f2f2f7, white, black, orange accent, amber/red tints; Manrope
+   LAYOUT: one column max 600px, header, chips, cards, fixed bottom menu */
+:root{color-scheme:light only;--bg:#f2f2f7;--card:#fff;--ink:#0b0b0c;--mute:#7c7c84;--line:#e6e6eb;--soft:#ececf1;--or:#f05a28;--amT:#fdecd2;--am:#b87100;--rdT:#fde3e3;--rd:#d92f23;--gn:#1e9e5c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Manrope,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.wrap{max-width:600px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(130px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+[hidden]{display:none!important}svg{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{margin:10px 4px 18px}
+.top h1{margin:0;font-size:clamp(34px,9vw,42px);line-height:1.05;font-weight:800;letter-spacing:-.03em}
+.top p{margin:4px 0 0;color:var(--mute);font-weight:600;font-size:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 14px;padding:0 16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:44px;border:0;background:var(--card);border-radius:99px;padding:0 16px;font-weight:700;display:flex;align-items:center;gap:8px}
+.chip b{font-weight:800;color:var(--mute)}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff}
+.chip[aria-pressed=true] b{color:#fff;opacity:.6}
+</style>
+<header class="top"><h1 id="title">Dayli</h1><p id="sub">&nbsp;</p></header>
+
+<section id="vOver">
+  <div class="chips" id="chips"></div>
+
+<style>
+.card{background:var(--card);border-radius:24px;overflow:hidden;margin-bottom:14px}
+.ghd{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 2px}
+.ghd h2{margin:0;font-size:18px;font-weight:800}
+.ghd h2 span{color:var(--mute);margin-left:4px}
+.ghd button{border:0;background:none;color:var(--or);font-weight:800;min-height:44px;padding:0 4px}
+.list{list-style:none;margin:0;padding:0}
+.it{display:flex;align-items:center;gap:12px;padding:14px 14px 14px 18px;animation:in .2s ease-out}
+.it+.it{border-top:1px solid var(--line)}
+@keyframes in{from{opacity:0;transform:translateY(5px)}}
+.av{flex:none;width:46px;height:46px;border-radius:50%;border:0;color:#fff;font-size:20px;font-weight:600;display:grid;place-items:center}
+.av svg{width:22px;height:22px}
+.done .av{background:var(--gn)!important}
+.main{flex:1;border:0;background:none;text-align:start;padding:0;min-height:44px}
+.main strong{display:block;font-size:17px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.main small{display:block;color:var(--mute);font-size:15px;margin-top:2px}
+.main small.late{color:var(--rd);font-weight:700}
+.main span{font-size:15px;margin-top:2px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.done .main strong{text-decoration:line-through;color:var(--mute)}
+.acts{display:flex;gap:8px;flex:none}
+.ic{width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center}
+.ic svg{width:20px;height:20px}
+.ic.am{background:var(--amT);color:var(--am)}.ic.rd{background:var(--rdT);color:var(--rd)}
+.none{color:var(--mute);padding:6px 18px 18px;margin:0}
+.empty{text-align:center;color:var(--mute);padding:44px 20px}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+</style>
+  <main id="out"></main>
+</section>
+
+<style>
+.me{background:var(--card);border-radius:24px;padding:22px;display:flex;align-items:center;gap:16px;margin-bottom:14px}
+.me .av{width:64px;height:64px;font-size:28px;background:var(--or)}
+.me h2{margin:0;font-size:22px;font-weight:800;overflow-wrap:anywhere}
+.me p{margin:2px 0 0;color:var(--mute);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border-radius:20px;padding:16px}
+.stat strong{display:block;font-size:30px;line-height:1;font-weight:800}
+.stat span{display:block;margin-top:6px;color:var(--mute);font-weight:600;font-size:14px}
+.menu{background:var(--card);border-radius:24px;overflow:hidden;margin-bottom:14px}
+.menu button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:56px;padding:0 18px;border:0;background:none;font-weight:700;text-align:start}
+.menu button+button{border-top:1px solid var(--line)}
+.menu .warn{color:var(--rd)}
+.help{background:var(--card);border-radius:24px;padding:18px;color:var(--mute);font-size:15px;margin:0}
+.help b{color:var(--ink)}
+</style>
+<section id="vProf" hidden>
+  <div class="me"><span class="av" id="pAv">D</span><div><h2 id="pName">You</h2><p id="pSync">Saved on this device</p></div></div>
+  <div class="stats" id="pStats"></div>
+  <div class="menu">
+    <label style="display:flex;align-items:center;gap:10px;min-height:56px;padding:0 18px;font-weight:700;border-bottom:1px solid var(--line)">Name<input id="nameIn" maxlength="40" placeholder="Your name" style="flex:1;border:0;background:none;text-align:end;font-size:16px;outline:none;color:var(--mute)"></label>
+    <button type="button" id="clearDone">Clear done items<span id="nDone" style="color:var(--mute)"></span></button>
+    <button type="button" id="wipe" class="warn">Delete everything</button>
+  </div>
+  <p class="help"><b>Alerts.</b> When Dayli is open, a due reminder pops up with a chime. To get an alert when it's closed, tap the bell on a reminder, open the downloaded file and choose Add to Calendar. Your iPhone Calendar then notifies you on time. Your items are saved on this iPhone only.</p>
+</section>
+</div>
+
+<style>
+.nav{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));width:min(360px,calc(100% - 28px));margin:0 auto;height:72px;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-radius:36px;box-shadow:0 10px 30px rgba(0,0,0,.12),0 0 0 1px var(--line);display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;z-index:5}
+.nb{height:62px;border:0;background:none;color:var(--mute);display:grid;place-items:center;align-content:center;gap:3px;font-size:12px;font-weight:700}
+.nb svg{width:26px;height:26px}
+.nb[aria-current=page]{color:var(--ink)}
+.plus{justify-self:center;width:74px;height:74px;margin-top:-30px;border-radius:50%;border:0;background:var(--or);color:#fff;display:grid;place-items:center;box-shadow:0 10px 24px rgba(240,90,40,.4)}
+.plus svg{width:32px;height:32px}
+</style>
+<nav class="nav" aria-label="Menu">
+  <button class="nb" data-v="over"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2.2"/></svg>Overview</button>
+  <button class="plus" id="plus" aria-label="Add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="nb" data-v="prof"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5"/></svg>Profile</button>
+</nav>
+
+<style>
+.scrim{position:fixed;inset:0;background:var(--bg);z-index:8;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.sheet{width:100%;max-width:600px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));animation:up .22s ease-out}
+.shd{display:flex;align-items:center;justify-content:space-between;margin:2px 0 14px}
+.shd button{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);display:grid;place-items:center}
+.shd button svg{width:20px;height:20px}
+.sb{margin-top:auto;padding-top:16px}
+.sheet h2{font-size:clamp(30px,8vw,38px)!important;letter-spacing:-.02em;margin:0 4px 18px!important}
+.fbox textarea{min-height:40vh!important}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.grab{width:40px;height:5px;border-radius:3px;background:#d4d4da;margin:0 auto 12px}
+.sheet h2{margin:0 4px 14px;font-size:24px;font-weight:800}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--soft);border-radius:14px;padding:4px;margin-bottom:12px}
+.seg button{min-height:42px;border:0;border-radius:11px;background:none;font-weight:700}
+.seg button[aria-pressed=true]{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.fbox{background:var(--card);border-radius:18px;padding:4px 14px;margin-bottom:12px}
+.fbox input,.fbox textarea{width:100%;border:0;background:none;font-size:17px;padding:12px 0;min-height:48px;outline:none}
+.fbox textarea{min-height:110px;resize:vertical;border-top:1px solid var(--line)}
+.fbox label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;border-top:1px solid var(--line)}
+.fbox label input{width:auto;text-align:end;color:var(--or);font-weight:700}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.quick button{border:0;background:var(--card);border-radius:99px;padding:0 14px;min-height:40px;font-weight:700;font-size:14px}
+.sb{display:grid;gap:10px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sb button{min-height:52px;border-radius:16px;border:0;font-weight:800;font-size:17px}
+.save{background:var(--ink);color:#fff}.soft{background:var(--soft)}.del{background:var(--rdT);color:var(--rd)}.cal{background:var(--amT);color:var(--am)}
+</style>
+<div class="scrim" id="scrim" hidden>
+  <form class="sheet" id="f" autocomplete="off" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+    <div class="shd"><button type="button" id="xClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <h2 id="sTitle">New reminder</h2>
+    <div class="seg" id="seg"><button type="button" data-k="rem">Reminder</button><button type="button" data-k="todo">To-do</button><button type="button" data-k="note">Note</button></div>
+    <div class="fbox">
+      <input id="txt" placeholder="Title" aria-label="Title" required maxlength="200">
+      <textarea id="body" placeholder="Write your note…" aria-label="Note" maxlength="5000"></textarea>
+      <label id="dueRow"><span id="dueLbl">Alert at</span><input id="due" type="datetime-local"></label>
+    </div>
+    <div class="quick" id="quick"><button type="button" data-q="60">In 1 hour</button><button type="button" data-q="tonight">Tonight 8 pm</button><button type="button" data-q="tomorrow">Tomorrow 9 am</button><button type="button" data-q="clear">No date</button></div>
+    <div class="sb">
+      <button class="save" id="save">Save</button>
+      <button class="cal" type="button" id="sCal" hidden>Add alert to iPhone Calendar</button>
+      <div class="two"><button class="soft" type="button" id="cancel">Cancel</button><button class="del" type="button" id="sDel">Delete</button></div>
+    </div>
+  </form>
+</div>
+
+<style>
+.toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:16px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);box-shadow:0 8px 30px rgba(0,0,0,.2);z-index:9;font-weight:600}
+.toast button{border:0;background:var(--or);color:#fff;border-radius:12px;font-weight:800;min-height:40px;padding:0 14px}
+.alarm{position:fixed;inset:max(12px,env(safe-area-inset-top)) 12px auto;max-width:560px;margin:0 auto;background:#fff;border-radius:24px;padding:18px;box-shadow:0 14px 40px rgba(0,0,0,.25);z-index:10;animation:ring .5s ease-out 3}
+@keyframes ring{25%{transform:rotate(-1.2deg)}75%{transform:rotate(1.2deg)}}
+.alarm h2{margin:0;font-size:20px;font-weight:800;overflow-wrap:anywhere}
+.alarm p{margin:2px 0 12px;color:var(--mute);font-weight:600}
+.alarm .two button{min-height:50px;border:0;border-radius:14px;font-weight:800}
+</style>
+<div class="toast" id="toast" hidden><span id="tmsg"></span><button id="undo" type="button">Undo</button></div>
+<div class="alarm" id="alarm" role="alertdialog" aria-live="assertive" hidden>
+  <h2 id="atxt"></h2><p id="awhen"></p>
+  <div class="two"><button type="button" id="adone" class="save">Done</button><button type="button" id="asnz" class="soft">Snooze 10 min</button></div>
+</div>
+
+<script>
+{
+const $=s=>document.getElementById(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='pocket-reminders-v1';
+const pad=n=>String(n).padStart(2,'0');
+const toLocal=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const parse=s=>s?new Date(s):null;
+const sod=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x};
+const fmt=s=>{const d=parse(s);if(!d||isNaN(d))return '';const diff=Math.round((sod(d)-sod(new Date()))/864e5);const time=d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});const day=diff===0?'Today':diff===1?'Tomorrow':diff===-1?'Yesterday':d.toLocaleDateString([], {weekday:'short',day:'numeric',month:'short'});return day+', '+time};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const COLS=['#17a39d','#5b6bc4','#f05a28','#d6487e','#2f9e5b','#8b5cc6','#2b8fd6','#c98a12'];
+const colOf=t=>{let h=0;for(const c of String(t))h=(h*31+c.charCodeAt(0))|0;return COLS[Math.abs(h)%COLS.length]};
+const I={
+ bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
+ del:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>',
+ ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'};
+const CATS=[['rem','Reminders'],['todo','To-dos'],['note','Notes']];
+const SING={rem:'reminder',todo:'to-do',note:'note'};
+
+let items=[],view='over',filter='all',editing=null,kind='rem',lastDeleted=null,col=null,dl=null,toastT,wipeArmed=0;
+try{items=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){items=[]}
+try{const f=localStorage.getItem(KEY+'-f');if(['all','rem','todo','note'].includes(f))filter=f}catch(e){}
+
+const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}};
+const put=it=>{saveLocal();if(col)col.doc(it.id).set(it).catch(()=>{})};
+const drop=id=>{saveLocal();if(col)col.doc(id).delete().catch(()=>{})};
+const byDue=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||b.created-a.created;
+const sorted=k=>{const l=items.filter(i=>i.kind===k);return k==='note'?l.sort((a,b)=>(b.updated||b.created)-(a.updated||a.created)):l.filter(i=>!i.done).sort(byDue).concat(l.filter(i=>i.done).sort((a,b)=>b.updated-a.updated))};
+
+function row(it){
+  const late=it.due&&!it.done&&parse(it.due)<new Date();
+  const sub=it.kind==='note'?'':it.due?fmt(it.due)+(late&&it.kind==='rem'?' · overdue':''):'';
+  const letter=esc((it.text.trim()[0]||'?').toUpperCase());
+  const av=it.kind==='note'?`<span class="av" style="background:${colOf(it.text)}" aria-hidden="true">${letter}</span>`
+    :`<button class="av" data-a="tick" style="background:${colOf(it.text)}" aria-label="${it.done?'Mark not done':'Mark done'}">${it.done?I.ok:letter}</button>`;
+  return `<li class="it${it.done?' done':''}" data-id="${esc(it.id)}">${av}
+   <button class="main" data-a="edit" aria-label="Edit ${esc(it.text)}"><strong>${esc(it.text)}</strong>${sub?`<small class="${late?'late':''}">${esc(sub)}</small>`:''}${it.kind==='note'&&it.body?`<span>${esc(it.body)}</span>`:''}</button>
+   <span class="acts">${it.kind==='rem'&&dl&&!it.done&&it.due?`<button class="ic am" data-a="cal" aria-label="Add alert to iPhone Calendar">${I.bell}</button>`:''}<button class="ic rd" data-a="del" aria-label="Delete">${I.del}</button></span></li>`;
+}
+
+function render(){
+  document.querySelectorAll('.nb').forEach(b=>{if(b.dataset.v===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  $('vOver').hidden=view!=='over';$('vProf').hidden=view!=='prof';
+  $('title').textContent=view==='over'?'Dayli':'Profile';
+  $('sub').textContent=new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'});
+  if(view==='prof')return renderProfile();
+  const groups=CATS.map(([k,l])=>({k,l,list:sorted(k)}));
+  $('chips').innerHTML=[['all','All',items.length]].concat(groups.map(g=>[g.k,g.l,g.list.length])).map(([k,l,n])=>`<button class="chip" data-f="${k}" aria-pressed="${filter===k}">${l}<b>${n}</b></button>`).join('');
+  if(!items.length){$('out').innerHTML=`<div class="card"><div class="empty"><b>Nothing here yet</b>Tap + to add a reminder, to-do or note.</div></div>`;return}
+  const show=filter==='all'?groups:groups.filter(g=>g.k===filter);
+  $('out').innerHTML=show.map(g=>`<div class="card"><div class="ghd"><h2>${g.l}<span>${g.list.length}</span></h2><button data-add="${g.k}">Add</button></div>${g.list.length?`<ul class="list">${g.list.map(row).join('')}</ul>`:`<p class="none">No ${g.l.toLowerCase()} yet.</p>`}</div>`).join('');
+}
+let myName='';try{myName=localStorage.getItem(KEY+'-name')||''}catch(e){}
+$('nameIn').value=myName;
+$('nameIn').addEventListener('input',e=>{myName=e.target.value.trim();try{localStorage.setItem(KEY+'-name',myName)}catch(x){}$('pName').textContent=myName||'You';$('pAv').textContent=(myName[0]||'D').toUpperCase()});
+function renderProfile(){
+  $('pName').textContent=myName||'You';$('pAv').textContent=(myName.trim()[0]||'D').toUpperCase();
+  $('pSync').textContent=col?'Synced to your Claude account':'Saved on this iPhone';
+  const now=new Date(),c=k=>items.filter(i=>i.kind===k).length;
+  const done=items.filter(i=>i.done).length,over=items.filter(i=>i.kind!=='note'&&!i.done&&i.due&&parse(i.due)<now).length;
+  $('pStats').innerHTML=[[c('rem'),'Reminders'],[c('todo'),'To-dos'],[c('note'),'Notes'],[done,'Done'],].map(([n,l])=>`<div class="stat"><strong>${n}</strong><span>${l}</span></div>`).join('')+(over?`<div class="stat" style="grid-column:1/-1"><strong style="color:var(--rd)">${over}</strong><span>Overdue</span></div>`:'');
+  $('nDone').textContent=done||'';
+  $('wipe').textContent=wipeArmed?'Tap again to delete all '+items.length:'Delete everything';
+}
+
+/* sheet */
+function openSheet(it,k){
+  editing=it?it.id:null;kind=it?it.kind:(k||'rem');
+  $('f').reset();
+  if(it){$('txt').value=it.text;$('body').value=it.body||'';$('due').value=it.due||''}
+  $('sTitle').textContent=(it?'Edit ':'New ')+SING[kind];
+  $('sDel').hidden=!it;$('sCal').hidden=!(it&&kind==='rem'&&dl&&it.due&&!it.done);
+  sheetMode();$('scrim').hidden=false;$('scrim').scrollTop=0;document.body.style.overflow='hidden';setTimeout(()=>$('txt').focus(),60);unlockAudio();
+}
+function sheetMode(){
+  document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===kind));
+  $('seg').hidden=!!editing;
+  $('body').hidden=kind!=='note';$('dueRow').hidden=kind==='note';$('quick').hidden=kind==='note';
+  $('dueLbl').textContent=kind==='rem'?'Alert at':'Due';
+  $('txt').placeholder=kind==='rem'?'Remind me to…':kind==='todo'?'What needs doing?':'Title';
+  if(!editing)$('sTitle').textContent='New '+SING[kind];
+}
+const closeSheet=()=>{$('scrim').hidden=true;editing=null;document.body.style.overflow=''};
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){kind=b.dataset.k;sheetMode()}});
+$('cancel').onclick=closeSheet;$('xClose').onclick=closeSheet;
+$('scrim').addEventListener('touchmove',e=>e.stopPropagation(),{passive:true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('scrim').hidden)closeSheet()});
+$('quick').addEventListener('click',e=>{
+  const q=e.target.dataset.q;if(!q)return;if(q==='clear'){$('due').value='';return}
+  const d=new Date();
+  if(q==='60')d.setMinutes(d.getMinutes()+60);
+  else if(q==='tonight'){d.setHours(20,0,0,0);if(d<new Date())d.setDate(d.getDate()+1)}
+  else{d.setDate(d.getDate()+1);d.setHours(9,0,0,0)}
+  $('due').value=toLocal(d);
+});
+$('f').addEventListener('submit',e=>{
+  e.preventDefault();
+  const text=$('txt').value.trim();if(!text)return;
+  if(kind==='rem'&&!$('due').value){$('due').focus();toast('Pick a time for the alert');return}
+  const now=Date.now(),due=kind==='note'?'':$('due').value,body=kind==='note'?$('body').value:'';
+  if(editing){const it=items.find(i=>i.id===editing);if(it){if(it.due!==due)it.fired=false;Object.assign(it,{text,body,due,updated:now});put(it)}}
+  else{const it={id:uid(),kind,text,body,due,done:false,fired:false,created:now,updated:now};items.push(it);put(it);toast('Added '+SING[kind])}
+  closeSheet();view='over';render();
+});
+$('sDel').onclick=()=>{const it=items.find(i=>i.id===editing);closeSheet();if(it)remove(it)};
+$('sCal').onclick=()=>{const it=items.find(i=>i.id===editing);if(it)addToCalendar(it)};
+
+function remove(it){items=items.filter(i=>i.id!==it.id);lastDeleted=[it];drop(it.id);render();toast('Deleted “'+it.text.slice(0,24)+'”',true)}
+$('undo').onclick=()=>{if(lastDeleted){lastDeleted.forEach(i=>{items.push(i);put(i)});lastDeleted=null;render()}$('toast').hidden=true};
+function toast(msg,undo){$('tmsg').textContent=msg;$('undo').hidden=!undo;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,5000)}
+
+$('plus').onclick=()=>openSheet(null,filter==='all'?'rem':filter);
+document.querySelector('.nav').addEventListener('click',e=>{const b=e.target.closest('.nb');if(b){view=b.dataset.v;wipeArmed=0;render();window.scrollTo({top:0})}});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){filter=b.dataset.f;try{localStorage.setItem(KEY+'-f',filter)}catch(x){}render()}});
+$('out').addEventListener('click',e=>{
+  const g=e.target.closest('[data-add]');if(g){openSheet(null,g.dataset.add);return}
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const id=b.closest('.it').dataset.id,it=items.find(i=>i.id===id);if(!it)return;
+  const a=b.dataset.a;
+  if(a==='tick'){it.done=!it.done;it.updated=Date.now();put(it);render()}
+  else if(a==='edit')openSheet(it);
+  else if(a==='del')remove(it);
+  else if(a==='cal')addToCalendar(it);
+});
+$('clearDone').onclick=()=>{const gone=items.filter(i=>i.done);if(!gone.length){toast('Nothing done yet');return}items=items.filter(i=>!i.done);gone.forEach(i=>drop(i.id));lastDeleted=gone;render();toast('Cleared '+gone.length+' done',true)};
+$('wipe').onclick=()=>{
+  if(!items.length){toast('Nothing to delete');return}
+  if(!wipeArmed){wipeArmed=1;render();setTimeout(()=>{wipeArmed=0;if(view==='prof')render()},4000);return}
+  const gone=items;items=[];gone.forEach(i=>drop(i.id));lastDeleted=gone;wipeArmed=0;render();toast('Deleted everything',true);
+};
+
+/* calendar alert (.ics) */
+const icsEsc=s=>String(s).replace(/\\/g,'\\\\').replace(/([,;])/g,'\\$1').replace(/\r?\n/g,'\\n');
+const icsDate=d=>`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+async function addToCalendar(it){
+  const d=parse(it.due);if(!dl||!d)return;
+  const u=new Date(),stamp=`${u.getUTCFullYear()}${pad(u.getUTCMonth()+1)}${pad(u.getUTCDate())}T${pad(u.getUTCHours())}${pad(u.getUTCMinutes())}00Z`;
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Dayli//EN','BEGIN:VEVENT','UID:'+it.id+'@dayli','DTSTAMP:'+stamp,'DTSTART:'+icsDate(d),'DURATION:PT15M','SUMMARY:'+icsEsc(it.text),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(it.text),'TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const name=(it.text.replace(/[^\w\- ]+/g,'').trim().slice(0,40)||'reminder')+'.ics';
+  try{await dl.save({filename:name,data:new Blob([ics],{type:'text/calendar'})});toast('Open the file, then tap “Add to Calendar”')}
+  catch(e){try{await dl.save({filename:name,data:ics});toast('Open the file, then tap “Add to Calendar”')}catch(e2){toast('Calendar file not saved')}}
+}
+
+/* in-app alarm */
+dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data],{type:'text/calendar'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000)}};
+let actx=null,ringing=null;
+function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
+document.addEventListener('pointerdown',unlockAudio,{once:true});
+function chime(){try{if(!actx)return;const t=actx.currentTime;[880,1175,1568].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.18);g.gain.linearRampToValueAtTime(.25,t+i*.18+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.18+.5);o.connect(g).connect(actx.destination);o.start(t+i*.18);o.stop(t+i*.18+.55)})}catch(e){}}
+function check(){
+  if(ringing)return;const now=new Date();
+  const it=items.find(i=>i.kind==='rem'&&!i.done&&!i.fired&&i.due&&parse(i.due)<=now);
+  if(!it)return;
+  ringing=it;$('atxt').textContent=it.text;$('awhen').textContent='Due '+fmt(it.due);$('alarm').hidden=false;chime();
+}
+function closeAlarm(fn){if(ringing){fn(ringing);ringing.updated=Date.now();put(ringing)}ringing=null;$('alarm').hidden=true;render();setTimeout(check,400)}
+$('adone').onclick=()=>closeAlarm(it=>{it.done=true;it.fired=true});
+$('asnz').onclick=()=>closeAlarm(it=>{const d=new Date();d.setMinutes(d.getMinutes()+10);it.due=toLocal(d);it.fired=false});
+setInterval(()=>{check();if(!ringing&&$('scrim').hidden)render()},20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if($('scrim').hidden)render();check()}});
+
+render();setTimeout(check,800);
+
+/* offline support */
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
