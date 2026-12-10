@@ -207,12 +207,13 @@ html[data-mode=dark] .plus{box-shadow:0 0 0 1.5px #3a3a3c}
 @keyframes ring{25%{transform:rotate(-1.2deg)}75%{transform:rotate(1.2deg)}}
 .alarm h2{margin:0;font-size:20px;font-weight:800;overflow-wrap:anywhere}
 .alarm p{margin:2px 0 12px;color:var(--mute);font-weight:600}
+.alarm .aok{background:rgba(120,120,128,.18);color:var(--ink)}
 .alarm .two button{min-height:50px;border:0;border-radius:14px;font-weight:800}
 </style>
 <div class="toast" id="toast" hidden><span id="tmsg"></span><button id="undo" type="button">Undo</button></div>
 <div class="alarm" id="alarm" role="alertdialog" aria-live="assertive" hidden>
   <h2 id="atxt"></h2><p id="awhen"></p>
-  <div class="two"><button type="button" id="adone" class="save">Done</button><button type="button" id="asnz" class="soft">Snooze 10 min</button></div>
+  <div class="two"><button type="button" id="aok" class="aok">OK</button><button type="button" id="adone" class="save">Done</button></div>
 </div>
 
 <script>
@@ -432,7 +433,7 @@ function check(){
 }
 function closeAlarm(fn){if(ringing){fn(ringing);ringing.updated=Date.now();put(ringing)}ringing=null;$('alarm').hidden=true;render();setTimeout(check,400)}
 $('adone').onclick=()=>closeAlarm(it=>{it.done=true;it.fired=true});
-$('asnz').onclick=()=>closeAlarm(it=>{const d=new Date();d.setMinutes(d.getMinutes()+10);it.due=toLocal(d);it.fired=false});
+$('aok').onclick=()=>closeAlarm(it=>{it.fired=true});
 setInterval(()=>{check();if(!ringing&&$('scrim').hidden)render()},20000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if($('scrim').hidden)render();check()}});
 
