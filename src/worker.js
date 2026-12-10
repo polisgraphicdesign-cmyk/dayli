@@ -127,6 +127,10 @@ export class Store extends DurableObject {
     await this.ctx.storage.put(k, dev);
     return true;
   }
+  // Cloud backup: the whole app data, stored under a hash of the phone's private backup code.
+  async backupSave(hash, data) { const savedAt = Date.now(); await this.ctx.storage.put("bk:" + hash, { data, savedAt }); return savedAt; }
+  async backupGet(hash) { return (await this.ctx.storage.get("bk:" + hash)) || null; }
+
   async remove(endpoint) { await this.ctx.storage.delete("dev:" + await idOf(endpoint)); return true; }
 
   async send(dev, msg) {
@@ -198,8 +202,22 @@ export default {
     try {
       if (url.pathname === "/api/key") return json({ key: await store.publicKey() });
       if (req.method !== "POST") return json({ error: "Use POST" }, 405);
-      if ((+req.headers.get("content-length") || 0) > 200000) return json({ error: "Too big" }, 413);
-      const b = clean(await req.json());
+      if ((+req.headers.get("content-length") || 0) > 1000000) return json({ error: "Too big" }, 413);
+      const raw = await req.json();
+      if (url.pathname === "/api/backup" || url.pathname === "/api/restore") {
+        const code = String(raw && raw.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (!/^[A-Z2-9]{16}$/.test(code)) return json({ error: "Bad code" }, 400);
+        const hash = await idOf("backup:" + code);
+        if (url.pathname === "/api/restore") {
+          const bk = await store.backupGet(hash);
+          return bk ? json({ ok: true, ...bk }) : json({ error: "No backup for this code" }, 404);
+        }
+        const d = raw.data || {};
+        const data = { items: Array.isArray(d.items) ? d.items.slice(0, 2000) : [], arch: Array.isArray(d.arch) ? d.arch.slice(-500) : [], name: String(d.name || "").slice(0, 40) };
+        if (JSON.stringify(data).length > 900000) return json({ error: "Too big" }, 413);
+        return json({ ok: true, savedAt: await store.backupSave(hash, data) });
+      }
+      const b = clean(raw);
       if (!b) return json({ error: "Bad subscription" }, 400);
       if (url.pathname === "/api/sync") {
         if (!b.sub.keys) return json({ error: "Missing keys" }, 400);
