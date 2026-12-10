@@ -1,6 +1,6 @@
 // Dayli offline cache. Change VERSION when you update the app so phones pick up the new files.
-const VERSION = 'dayli-v6';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const VERSION = 'dayli-v7';
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/dayli-180.png', 'icons/dayli-192.png', 'icons/dayli-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -39,7 +39,7 @@ self.addEventListener('push', e => {
   e.waitUntil(self.registration.showNotification(d.title || 'Dayli', {
     body: d.body || 'Open Dayli to see today.',
     tag: d.tag || 'dayli',
-    icon: 'icons/icon-192.png',
-    badge: 'icons/icon-192.png'
+    icon: 'icons/dayli-192.png',
+    badge: 'icons/dayli-192.png'
   }));
 });
