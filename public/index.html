@@ -91,12 +91,16 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
   .qa input{width:100%;border:0;background:var(--bg);border-radius:14px;padding:0 14px;min-height:48px;font-size:17px;outline:none}
   .qa .qr{display:flex;gap:8px}
   .qa .qr input{flex:1;min-width:0;color:var(--or);font-weight:700}
+  .card .qa{background:none;border-radius:0;margin:0;padding:12px 14px 14px;border-top:1px solid var(--line)}
+  .card .qa input{background:var(--bg)}
   .qa button{flex:none;border:0;border-radius:14px;background:var(--ink);color:var(--onInk);font-weight:800;font-size:16px;padding:0 20px;min-height:48px}
   </style>
+  <div id="qaHome" hidden>
   <form class="qa" id="qa" autocomplete="off">
     <input id="qaTxt" placeholder="Add a reminder…" aria-label="New reminder" maxlength="200" enterkeyhint="next">
     <div class="qr"><input id="qaDue" type="datetime-local" aria-label="Alert at"><button id="qaGo">Add</button></div>
   </form>
+  </div>
   <main id="out"></main>
 </section>
 
@@ -318,9 +322,11 @@ function render(){
   if(view==='prof')return renderProfile();
   if(view==='arch')return renderArch();
   const groups=CATS.map(([k,l])=>({k,l,list:sorted(k)}));
-  if(!items.some(i=>i.kind==='rem')){$('out').innerHTML=`<div class="card"><div class="empty"><b>Nothing here yet</b>Tap + to add a reminder.</div></div>`;return}
+  $('qaHome').appendChild($('qa'));
+  if(!items.some(i=>i.kind==='rem')){$('out').innerHTML=`<div class="card"><div class="empty"><b>Nothing here yet</b>Add your first reminder below.</div></div>`;$('out').querySelector('.card').appendChild($('qa'));return}
   const show=groups;
   $('out').innerHTML=show.map(g=>`<div class="card"><div class="ghd"><h2>${g.l}<span>${g.list.length}</span></h2><button data-add="${g.k}">Add</button></div>${g.list.length?`<ul class="list">${g.list.map(row).join('')}</ul>`:`<p class="none">No ${g.l.toLowerCase()} yet.</p>`}</div>`).join('');
+  const qc=$('out').querySelector('.card');if(qc)qc.appendChild($('qa'));
 }
 function applyMode(d){
   document.documentElement.dataset.mode=d?'dark':'light';$('darkSw').setAttribute('aria-checked',d);
@@ -485,7 +491,7 @@ $('qa').addEventListener('submit',e=>{
   const text=$('qaTxt').value.trim();if(!text){$('qaTxt').focus();return}
   const due=$('qaDue').value;if(!due){$('qaDue').focus();toast('Pick a time for the alert');return}
   const now=Date.now(),it={id:uid(),kind:'rem',text,body:'',due,done:false,fired:false,created:now,updated:now};
-  items.push(it);put(it);unlockAudio();$('qa').reset();$('qaTxt').blur();$('qaDue').blur();render();toast('Added reminder');
+  items.push(it);put(it);unlockAudio();$('qa').reset();render();toast('Added reminder');$('qaTxt').focus();
 });
 $('qaTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('qaDue').value){e.preventDefault();$('qaDue').focus()}});
 function remove(it){items=items.filter(i=>i.id!==it.id);lastDeleted=[it];archive([it]);drop(it.id);render();toast('Deleted “'+it.text.slice(0,24)+'”',true)}
@@ -537,7 +543,7 @@ function check(){
 function closeAlarm(fn){if(ringing){fn(ringing);ringing.updated=Date.now();put(ringing)}ringing=null;$('alarm').hidden=true;render();setTimeout(check,400)}
 $('adone').onclick=()=>closeAlarm(it=>{it.done=true;it.fired=true});
 $('aok').onclick=()=>closeAlarm(it=>{it.fired=true});
-setInterval(()=>{check();if(!ringing&&$('scrim').hidden)render()},20000);
+setInterval(()=>{check();if(!ringing&&$('scrim').hidden&&!$('qa').contains(document.activeElement))render()},20000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if($('scrim').hidden)render();check()}});
 
 render();setTimeout(check,800);
