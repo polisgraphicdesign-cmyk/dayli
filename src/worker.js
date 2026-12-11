@@ -155,16 +155,18 @@ export class Store extends DurableObject {
       try {
         const L = localParts(dev.tz);
         const msgs = [];
-        if (L.hh === (dev.hour ?? 8) && dev.lastMorning !== L.date) { msgs.push(morning(dev)); dev.lastMorning = L.date; }
+        let changed = false;
+        if (L.hh === (dev.hour ?? 8) && dev.lastMorning !== L.date) { if (dev.morning !== false) msgs.push(morning(dev)); dev.lastMorning = L.date; changed = true; }
         const recent = localParts(dev.tz, Date.now() - 6 * 3600e3).iso;
         for (const it of dev.items) {
           if (it.kind !== "rem" || it.done || !it.due || it.due > L.iso) continue;
           const key = it.id + "|" + it.due;
           if (dev.sent.includes(key)) continue;
           dev.sent.push(key);
-          if (it.due >= recent) msgs.push({ title: "Reminder", body: it.text, tag: it.id });
+          changed = true;
+          if (it.due >= recent && dev.remind !== false) msgs.push({ title: "Reminder", body: it.text, tag: it.id });
         }
-        if (!msgs.length) continue;
+        if (!msgs.length) { if (changed) await this.ctx.storage.put(k, dev); continue; }
         dev.sent = dev.sent.slice(-300);
         let gone = false;
         for (const m of msgs) {
@@ -183,6 +185,8 @@ function clean(b) {
   const out = { sub: { endpoint: s.endpoint } };
   if (s.keys && typeof s.keys.p256dh === "string" && typeof s.keys.auth === "string") out.sub.keys = { p256dh: s.keys.p256dh.slice(0, 200), auth: s.keys.auth.slice(0, 100) };
   out.tz = typeof b.tz === "string" ? b.tz.slice(0, 60) : "UTC";
+  out.morning = b.morning !== false;
+  out.remind = b.remind !== false;
   out.hour = Number.isInteger(b.hour) && b.hour >= 0 && b.hour < 24 ? b.hour : 8;
   out.items = (Array.isArray(b.items) ? b.items : []).slice(0, 500).map(i => ({
     id: String(i.id || "").slice(0, 40),

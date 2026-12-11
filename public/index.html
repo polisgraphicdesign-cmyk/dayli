@@ -86,17 +86,6 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .empty{text-align:center;color:var(--mute);padding:44px 20px}
 .empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
 </style>
-  <style>
-  .qa{background:var(--card);border-radius:24px;padding:10px;margin-bottom:14px;display:grid;gap:8px}
-  .qa input{width:100%;border:0;background:var(--bg);border-radius:14px;padding:0 14px;min-height:48px;font-size:17px;outline:none}
-  .qa .qr{display:flex;gap:8px}
-  .qa .qr input{flex:1;min-width:0;color:var(--or);font-weight:700}
-  .qa button{flex:none;border:0;border-radius:14px;background:var(--ink);color:var(--onInk);font-weight:800;font-size:16px;padding:0 20px;min-height:48px}
-  </style>
-  <form class="qa" id="qa" autocomplete="off">
-    <input id="qaTxt" placeholder="Add a reminder…" aria-label="New reminder" maxlength="200" enterkeyhint="next">
-    <div class="qr"><input id="qaDue" type="datetime-local" aria-label="Alert at"><button id="qaGo">Add</button></div>
-  </form>
   <main id="out"></main>
 </section>
 
@@ -116,6 +105,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .sw{flex:none;width:51px;height:31px;border-radius:99px;background:var(--swOff);position:relative;transition:background .2s}
 .sw i{position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
 [aria-checked=true] .sw{background:#34c759}[aria-checked=true] .sw i{transform:translateX(20px)}
+.menu .sub{padding-left:34px;font-weight:600}
 .nstat+button{border-top:1px solid var(--line)}
 .nstat{margin:-4px 0 0;padding:0 18px 14px;color:var(--mute);font-size:14px;font-weight:500}
 .help{background:var(--card);border-radius:24px;padding:18px;color:var(--mute);font-size:15px;margin:0}
@@ -129,6 +119,8 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
     <button type="button" id="darkSw" role="switch" aria-checked="false">Dark mode<span class="sw"><i></i></span></button>
     <button type="button" id="notif" role="switch" aria-checked="true">Notifications<span class="sw"><i></i></span></button>
     <p class="nstat" id="nStat"></p>
+    <button type="button" class="sub" id="morningSw" role="switch" aria-checked="true">Morning summary at 8:00<span class="sw"><i></i></span></button>
+    <button type="button" class="sub" id="remindSw" role="switch" aria-checked="true">Alert for each reminder<span class="sw"><i></i></span></button>
     <button type="button" id="testPush" hidden>Send a test notification</button>
     <button type="button" id="clearDone">Clear done items<span id="nDone" style="color:var(--mute)"></span></button>
     <button type="button" id="openArch">Deleted reminders<span style="color:var(--mute)"><span id="nArch"></span> ›</span></button>
@@ -329,14 +321,22 @@ function applyMode(d){
 }
 let dark=document.documentElement.dataset.mode==='dark';applyMode(dark);
 $('darkSw').onclick=()=>{dark=!dark;try{localStorage.setItem(KEY+'-mode',dark?'dark':'light')}catch(e){}applyMode(dark)};
-let notifOn=true;try{notifOn=localStorage.getItem(KEY+'-notif')!=='0'}catch(e){}
+let notifOn=true,morningOn=true,remindOn=true;
+try{notifOn=localStorage.getItem(KEY+'-notif')!=='0';morningOn=localStorage.getItem(KEY+'-morning')!=='0';remindOn=localStorage.getItem(KEY+'-remind')!=='0'}catch(e){}
+function subSwitches(){
+  $('morningSw').hidden=$('remindSw').hidden=!notifOn;
+  $('morningSw').setAttribute('aria-checked',morningOn);$('remindSw').setAttribute('aria-checked',remindOn);
+}
+$('morningSw').onclick=()=>{morningOn=!morningOn;try{localStorage.setItem(KEY+'-morning',morningOn?'1':'0')}catch(e){}subSwitches();notifStatus();syncPush(true);toast(morningOn?'Morning summary on':'Morning summary off')};
+$('remindSw').onclick=()=>{remindOn=!remindOn;try{localStorage.setItem(KEY+'-remind',remindOn?'1':'0')}catch(e){}subSwitches();notifStatus();syncPush(true);toast(remindOn?'Reminder alerts on':'Reminder alerts off')};
 const canNotify=()=>'Notification' in window;
 function notifStatus(){
+  subSwitches();
   $('notif').setAttribute('aria-checked',notifOn);
   let t;
   $('testPush').hidden=!(notifOn&&pushSub);
   if(!notifOn)t='Off. You won\'t get the morning summary or reminder notifications.';
-  else if(pushSub)t='On. Every morning at 8:00 you get a summary of today, and each reminder notifies you when it\'s due, even when Dayli is closed.';
+  else if(pushSub)t=morningOn&&remindOn?'On. A summary every morning at 8:00, plus an alert when each reminder is due, even when Dayli is closed.':morningOn?'On. Only the 8:00 morning summary.':remindOn?'On. Only an alert when each reminder is due.':'On, but both kinds are switched off below.';
   else if(canNotify()&&Notification.permission==='granted')t='On. Your iPhone shows a notification when a reminder is due while Dayli is open. For alerts when it\'s closed, add the reminder to Calendar.';
   else if(canNotify()&&Notification.permission==='denied')t='On in Dayli, but blocked by your iPhone. Turn it on in Settings → Notifications → Dayli.';
   else t='On. Reminders pop up with a chime while Dayli is open.'+(canNotify()?'':' To get iPhone notifications, open Dayli from your home screen.');
@@ -368,7 +368,7 @@ async function unsubscribePush(){
 function syncPush(now){
   if(!pushSub||!notifOn)return Promise.resolve();
   clearTimeout(syncT);
-  const go=()=>postJSON('/api/sync',{sub:pushSub.toJSON(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone,hour:8,items:items.filter(i=>i.kind==='rem').map(({id,kind,text,due,done})=>({id,kind,text,due,done}))}).catch(()=>{});
+  const go=()=>postJSON('/api/sync',{sub:pushSub.toJSON(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone,hour:8,morning:morningOn,remind:remindOn,items:items.filter(i=>i.kind==='rem').map(({id,kind,text,due,done})=>({id,kind,text,due,done}))}).catch(()=>{});
   if(now)return go();
   syncT=setTimeout(go,1500);return Promise.resolve();
 }
@@ -480,14 +480,6 @@ $('cYes').onclick=()=>cfmDone&&cfmDone(true);
 $('cfm').addEventListener('click',e=>{if(e.target===$('cfm')&&cfmDone)cfmDone(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cfmDone){e.stopImmediatePropagation();cfmDone(false)}},true);
 const q=t=>'“'+(t.length>40?t.slice(0,40)+'…':t)+'”';
-$('qa').addEventListener('submit',e=>{
-  e.preventDefault();
-  const text=$('qaTxt').value.trim();if(!text){$('qaTxt').focus();return}
-  const due=$('qaDue').value;if(!due){$('qaDue').focus();toast('Pick a time for the alert');return}
-  const now=Date.now(),it={id:uid(),kind:'rem',text,body:'',due,done:false,fired:false,created:now,updated:now};
-  items.push(it);put(it);unlockAudio();$('qa').reset();$('qaTxt').blur();$('qaDue').blur();render();toast('Added reminder');
-});
-$('qaTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('qaDue').value){e.preventDefault();$('qaDue').focus()}});
 function remove(it){items=items.filter(i=>i.id!==it.id);lastDeleted=[it];archive([it]);drop(it.id);render();toast('Deleted “'+it.text.slice(0,24)+'”',true)}
 $('undo').onclick=()=>{if(lastDeleted){const ids=new Set(lastDeleted.map(i=>i.id));arch=arch.filter(a=>!ids.has(a.id));saveArch();lastDeleted.forEach(i=>{items.push(i);put(i)});lastDeleted=null;render()}$('toast').hidden=true};
 function toast(msg,undo){$('tmsg').textContent=msg;$('undo').hidden=!undo;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,5000)}
@@ -529,7 +521,7 @@ function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAud
 document.addEventListener('pointerdown',unlockAudio,{once:true});
 function chime(){try{if(!actx)return;const t=actx.currentTime;[880,1175,1568].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.18);g.gain.linearRampToValueAtTime(.25,t+i*.18+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.18+.5);o.connect(g).connect(actx.destination);o.start(t+i*.18);o.stop(t+i*.18+.55)})}catch(e){}}
 function check(){
-  if(ringing||!notifOn)return;const now=new Date();
+  if(ringing||!notifOn||!remindOn)return;const now=new Date();
   const it=items.find(i=>i.kind==='rem'&&!i.done&&!i.fired&&i.due&&parse(i.due)<=now);
   if(!it)return;
   ringing=it;$('atxt').textContent=it.text;$('awhen').textContent='Due '+fmt(it.due);$('alarm').hidden=false;chime();sysNotify(it);
