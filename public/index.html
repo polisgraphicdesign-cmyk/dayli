@@ -232,7 +232,8 @@ html[data-mode=dark] .npill{background:rgba(255,255,255,.14)}
     .tags button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:99px;border:0;background:var(--card);font-weight:700;font-size:16px;color:var(--ink)}
     .tags button i{width:10px;height:10px;border-radius:50%}
     .tags button[aria-pressed=true]{background:var(--ink);color:var(--onInk)}
-    .tg{display:inline-block;font-style:normal;font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;margin-right:6px;vertical-align:1px}
+    .tg{display:inline-block;font-style:normal;font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;margin-left:8px;vertical-align:2px;line-height:1.4;white-space:nowrap}
+.done .main strong .tg{opacity:.6}
     .tg-reminder{background:#fde6dc;color:#c2410c}.tg-note{background:#ece4fb;color:#6d28d9}.tg-payment{background:#dcf5e7;color:#15803d}
     html[data-mode=dark] .tg-reminder{background:#3b2216;color:#ff9d6c}html[data-mode=dark] .tg-note{background:#2a2140;color:#c4a6ff}html[data-mode=dark] .tg-payment{background:#123222;color:#5ee39a}
     .dot-reminder{background:#f05a28}.dot-note{background:#8b5cf6}.dot-payment{background:#22a35a}
@@ -327,7 +328,7 @@ function row(it){
   const sub=it.kind==='note'?'':it.due?fmt(it.due)+(late&&it.kind==='rem'?' · overdue':''):'';
   const av=it.kind==='note'?'':`<button class="ck" data-a="tick" aria-label="${it.done?'Mark not done':'Mark done'}"><span>${it.done?I.ok:''}</span></button>`;
   return `<li class="it${it.done?' done':''}" data-id="${esc(it.id)}">${av}
-   <button class="main" data-a="edit" aria-label="Edit ${esc(it.text)}"><strong>${esc(it.text)}</strong>${(()=>{const t=TAGS[it.tag]?it.tag:'reminder';return `<small class="${late?'late':''}"><em class="tg tg-${t}">${TAGS[t]}</em>${esc(sub)}</small>`})()}${it.kind==='note'&&it.body?`<span>${esc(it.body)}</span>`:''}</button>
+   <button class="main" data-a="edit" aria-label="Edit ${esc(it.text)}"><strong>${esc(it.text)}${(()=>{const t=TAGS[it.tag]?it.tag:'reminder';return `<em class="tg tg-${t}">${TAGS[t]}</em>`})()}</strong>${sub?`<small class="${late?'late':''}">${esc(sub)}</small>`:''}${it.kind==='note'&&it.body?`<span>${esc(it.body)}</span>`:''}</button>
    <span class="acts"><button class="ic rd" data-a="del" aria-label="Delete">${I.del}</button></span></li>`;
 }
 
