@@ -168,25 +168,24 @@ html[data-mode=dark] .npill{background:rgba(255,255,255,.14)}
 .nb{position:relative;height:56px;border:0;background:none;color:var(--mute);display:grid;place-items:center;border-radius:28px;transition:color .2s}
 .nb svg{width:28px;height:28px}
 .nb[aria-current=page]{color:var(--ink)}
-.plus{position:relative;justify-self:center;width:48px;height:48px;border-radius:50%;border:0;background:#000;color:#fff;display:grid;place-items:center}
-html[data-mode=dark] .plus{box-shadow:0 0 0 1.5px #3a3a3c}
-.plus svg{width:26px;height:26px}
+
 </style>
 <nav class="nav" id="nav" aria-label="Menu">
   <span class="npill" id="npill" aria-hidden="true"></span>
   <button class="nb" data-v="over" aria-label="Overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2.2"/></svg></button>
-  <button class="plus" id="plus" aria-label="Add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="nb" id="plus" aria-label="Add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></svg></button>
   <button class="nb" data-v="prof" aria-label="Profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5"/></svg></button>
 </nav>
 
 <style>
-.scrim{position:fixed;inset:0;background:var(--bg);z-index:8;overflow-y:auto;-webkit-overflow-scrolling:touch}
-.sheet{width:100%;max-width:600px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));animation:up .22s ease-out}
+.scrim{position:fixed;inset:0;background:var(--bg);z-index:4;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.sheet{width:100%;max-width:600px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));animation:up .22s ease-out}
 .shd{display:flex;align-items:center;justify-content:space-between;margin:2px 0 14px}
 .shd button{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);display:grid;place-items:center}
 .shd button svg{width:20px;height:20px}
 .sb{margin-top:auto;padding-top:16px}
-.sheet h2{font-size:clamp(30px,8vw,38px)!important;letter-spacing:-.02em;margin:0 4px 18px!important}
+.sheet h2{font-size:clamp(34px,9vw,42px)!important;line-height:1.05;letter-spacing:-.03em;margin:10px 4px 22px!important}
+.shd{display:none!important}
 .fbox textarea{min-height:40vh!important}
 @keyframes up{from{transform:translateY(40px);opacity:.4}}
 .grab{width:40px;height:5px;border-radius:3px;background:var(--ring);margin:0 auto 12px}
@@ -228,6 +227,21 @@ html[data-mode=dark] .plus{box-shadow:0 0 0 1.5px #3a3a3c}
         <li role="option" data-k="todo" tabindex="-1"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M8 12.2l2.8 2.8L16 9.5"/></svg></i>To-do<b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></li>
         <li role="option" data-k="note" tabindex="-1"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3.5H7a2.5 2.5 0 0 0-2.5 2.5v12A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5V9z"/><path d="M14 3.5V9h5.5M8.5 13h7M8.5 16.5h5"/></svg></i>Note<b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></li>
       </ul></div></div>
+    <style>
+    .tags{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+    .tags button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:99px;border:0;background:var(--card);font-weight:700;font-size:16px;color:var(--ink)}
+    .tags button i{width:10px;height:10px;border-radius:50%}
+    .tags button[aria-pressed=true]{background:var(--ink);color:var(--onInk)}
+    .tg{display:inline-block;font-style:normal;font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;margin-right:6px;vertical-align:1px}
+    .tg-reminder{background:#fde6dc;color:#c2410c}.tg-note{background:#ece4fb;color:#6d28d9}.tg-payment{background:#dcf5e7;color:#15803d}
+    html[data-mode=dark] .tg-reminder{background:#3b2216;color:#ff9d6c}html[data-mode=dark] .tg-note{background:#2a2140;color:#c4a6ff}html[data-mode=dark] .tg-payment{background:#123222;color:#5ee39a}
+    .dot-reminder{background:#f05a28}.dot-note{background:#8b5cf6}.dot-payment{background:#22a35a}
+    </style>
+    <div class="tags" id="tags" role="group" aria-label="Tag">
+      <button type="button" data-t="reminder" aria-pressed="true"><i class="dot-reminder"></i>Reminder</button>
+      <button type="button" data-t="note" aria-pressed="false"><i class="dot-note"></i>Note</button>
+      <button type="button" data-t="payment" aria-pressed="false"><i class="dot-payment"></i>Payment</button>
+    </div>
     <div class="fbox">
       <input id="txt" placeholder="Title" aria-label="Title" required maxlength="200">
       <textarea id="body" placeholder="Write your note…" aria-label="Note" maxlength="5000"></textarea>
@@ -271,9 +285,11 @@ html[data-mode=dark] .plus{box-shadow:0 0 0 1.5px #3a3a3c}
 <script>
 {
 const $=s=>document.getElementById(s);
+const TAGS={reminder:'Reminder',note:'Note',payment:'Payment'};let tag='reminder';
 function movePill(){
   const pos=$('scrim')&&!$('scrim').hidden?1:(typeof view!=='undefined'&&(view==='prof'||view==='arch'))?2:0;
   $('npill').style.transform='translateX('+pos*100+'%)';
+  document.querySelectorAll('#nav .nb').forEach((b,i)=>{if(i===pos)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
 }
 {let lastY=0;addEventListener('scroll',()=>{const y=scrollY,d=y-lastY;if(Math.abs(d)<6)return;$('nav').classList.toggle('mini',d>0&&y>40);lastY=y},{passive:true})}
 /* no pinch or double-tap zoom */
@@ -311,13 +327,12 @@ function row(it){
   const sub=it.kind==='note'?'':it.due?fmt(it.due)+(late&&it.kind==='rem'?' · overdue':''):'';
   const av=it.kind==='note'?'':`<button class="ck" data-a="tick" aria-label="${it.done?'Mark not done':'Mark done'}"><span>${it.done?I.ok:''}</span></button>`;
   return `<li class="it${it.done?' done':''}" data-id="${esc(it.id)}">${av}
-   <button class="main" data-a="edit" aria-label="Edit ${esc(it.text)}"><strong>${esc(it.text)}</strong>${sub?`<small class="${late?'late':''}">${esc(sub)}</small>`:''}${it.kind==='note'&&it.body?`<span>${esc(it.body)}</span>`:''}</button>
+   <button class="main" data-a="edit" aria-label="Edit ${esc(it.text)}"><strong>${esc(it.text)}</strong>${sub||it.tag?`<small class="${late?'late':''}">${it.tag&&TAGS[it.tag]?`<em class="tg tg-${it.tag}">${TAGS[it.tag]}</em>`:''}${esc(sub)}</small>`:''}${it.kind==='note'&&it.body?`<span>${esc(it.body)}</span>`:''}</button>
    <span class="acts"><button class="ic rd" data-a="del" aria-label="Delete">${I.del}</button></span></li>`;
 }
 
 function render(){
   movePill();
-  document.querySelectorAll('.nb').forEach(b=>{if(b.dataset.v===(view==='arch'?'prof':view))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   $('vOver').hidden=view!=='over';$('vProf').hidden=view!=='prof';$('vArch').hidden=view!=='arch';
   $('title').textContent=view==='over'?'Dayli':view==='arch'?'Deleted':'Profile';
   $('sub').textContent=new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'});
@@ -382,7 +397,7 @@ async function unsubscribePush(){
 function syncPush(now){
   if(!pushSub||!notifOn)return Promise.resolve();
   clearTimeout(syncT);
-  const go=()=>postJSON('/api/sync',{sub:pushSub.toJSON(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone,hour:8,morning:morningOn,remind:remindOn,items:items.filter(i=>i.kind==='rem').map(({id,kind,text,due,done})=>({id,kind,text,due,done}))}).catch(()=>{});
+  const go=()=>postJSON('/api/sync',{sub:pushSub.toJSON(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone,hour:8,morning:morningOn,remind:remindOn,items:items.filter(i=>i.kind==='rem').map(({id,kind,text,due,done,tag})=>({id,kind,text,due,done,tag}))}).catch(()=>{});
   if(now)return go();
   syncT=setTimeout(go,1500);return Promise.resolve();
 }
@@ -417,6 +432,7 @@ function openSheet(it,k){
   editing=it?it.id:null;kind=it?it.kind:'rem';
   $('f').reset();
   if(it){$('txt').value=it.text;$('body').value=it.body||'';$('due').value=it.due||''}
+  tag=it&&TAGS[it.tag]?it.tag:'reminder';showTags();
   $('sTitle').textContent=(it?'Edit ':'New ')+SING[kind];
   $('sDel').hidden=!it;
   ddOpen(false);sheetMode();$('scrim').hidden=false;movePill();$('scrim').scrollTop=0;document.body.style.overflow='hidden';setTimeout(()=>$('txt').focus(),60);unlockAudio();
@@ -447,8 +463,8 @@ $('f').addEventListener('submit',e=>{
   const text=$('txt').value.trim();if(!text)return;
   if(kind==='rem'&&!$('due').value){$('due').focus();toast('Pick a time for the alert');return}
   const now=Date.now(),due=kind==='note'?'':$('due').value,body=kind==='note'?$('body').value:'';
-  if(editing){const it=items.find(i=>i.id===editing);if(it){if(it.due!==due)it.fired=false;Object.assign(it,{text,body,due,updated:now});put(it)}}
-  else{const it={id:uid(),kind,text,body,due,done:false,fired:false,created:now,updated:now};items.push(it);put(it);toast('Added '+SING[kind])}
+  if(editing){const it=items.find(i=>i.id===editing);if(it){if(it.due!==due)it.fired=false;Object.assign(it,{text,body,due,tag,updated:now});put(it)}}
+  else{const it={id:uid(),kind,text,body,due,tag,done:false,fired:false,created:now,updated:now};items.push(it);put(it);toast('Added '+SING[kind])}
   closeSheet();view='over';render();
 });
 $('sDel').onclick=async()=>{const it=items.find(i=>i.id===editing);if(!it)return;if(!await askDelete('Delete reminder?',q(it.text)+' will move to Deleted reminders in Profile.'))return;closeSheet();remove(it)};
@@ -494,12 +510,14 @@ $('cYes').onclick=()=>cfmDone&&cfmDone(true);
 $('cfm').addEventListener('click',e=>{if(e.target===$('cfm')&&cfmDone)cfmDone(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cfmDone){e.stopImmediatePropagation();cfmDone(false)}},true);
 const q=t=>'“'+(t.length>40?t.slice(0,40)+'…':t)+'”';
+function showTags(){document.querySelectorAll('#tags button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tag))}
+$('tags').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tag=b.dataset.t;showTags()}});
 function remove(it){items=items.filter(i=>i.id!==it.id);lastDeleted=[it];archive([it]);drop(it.id);render();toast('Deleted “'+it.text.slice(0,24)+'”',true)}
 $('undo').onclick=()=>{if(lastDeleted){const ids=new Set(lastDeleted.map(i=>i.id));arch=arch.filter(a=>!ids.has(a.id));saveArch();lastDeleted.forEach(i=>{items.push(i);put(i)});lastDeleted=null;render()}$('toast').hidden=true};
 function toast(msg,undo){$('tmsg').textContent=msg;$('undo').hidden=!undo;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,5000)}
 
 $('plus').onclick=()=>openSheet(null,'rem');
-document.querySelector('.nav').addEventListener('click',e=>{const b=e.target.closest('.nb');if(b){view=b.dataset.v;wipeArmed=0;render();window.scrollTo({top:0})}});
+document.querySelector('.nav').addEventListener('click',e=>{const b=e.target.closest('.nb');if(b&&b.id!=='plus'){if(!$('scrim').hidden)closeSheet();view=b.dataset.v;wipeArmed=0;render();window.scrollTo({top:0})}});
 $('out').addEventListener('click',e=>{
   const g=e.target.closest('[data-add]');if(g){openSheet(null,g.dataset.add);return}
   const b=e.target.closest('[data-a]');if(!b)return;
