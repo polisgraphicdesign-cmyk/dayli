@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="Dayli">
 <meta name="theme-color" content="#f2f2f7">
 <meta name="color-scheme" content="light only">
-<script>try{var m=localStorage.getItem("pocket-reminders-v1-mode");if(m==="dark"||m==="dayli")document.documentElement.dataset.mode=m}catch(e){}</script>
+<script>try{var m=localStorage.getItem("pocket-reminders-v1-mode");if(m==="dark")document.documentElement.dataset.mode=m}catch(e){}</script>
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/dayli-180.png">
@@ -148,7 +148,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
   <div class="stats" id="pStats" hidden></div>
   <div class="menu">
     <label style="display:flex;align-items:center;gap:10px;min-height:56px;padding:0 18px;font-weight:700;border-bottom:1px solid var(--line)">Name<input id="nameIn" maxlength="40" placeholder="Your name" style="flex:1;border:0;background:none;text-align:end;font-size:16px;outline:none;color:var(--mute)"></label>
-    <div class="throw"><span>Theme</span><div class="themes" id="themes" role="group" aria-label="Theme"><button type="button" data-m="light">Light</button><button type="button" data-m="dark">Dark</button><button type="button" data-m="dayli">Dayli</button></div></div>
+    <div class="throw"><span>Theme</span><div class="themes" id="themes" role="group" aria-label="Theme"><button type="button" data-m="light">Light</button><button type="button" data-m="dark">Dark</button></div></div>
     <button type="button" id="notif" role="switch" aria-checked="true">Notifications<span class="sw"><i></i></span></button>
     <p class="nstat" id="nStat"></p>
     <button type="button" class="sub" id="morningSw" role="switch" aria-checked="true">Morning summary at 8:00<span class="sw"><i></i></span></button>
@@ -495,7 +495,7 @@ function applyMode(t){
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content={light:'#f2f2f7',dark:'#000000',dayli:'#d8357a'}[t];
   const c=document.querySelector('meta[name=color-scheme]');if(c)c.content=t==='dark'?'dark':'light only';
 }
-let themeMode=['dark','dayli'].includes(document.documentElement.dataset.mode)?document.documentElement.dataset.mode:'light';applyMode(themeMode);
+let themeMode=document.documentElement.dataset.mode==='dark'?'dark':'light';applyMode(themeMode);
 $('themes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;themeMode=b.dataset.m;try{localStorage.setItem(KEY+'-mode',themeMode)}catch(x){}applyMode(themeMode)});
 let notifOn=true,morningOn=true,remindOn=true,bdayOn=true;try{bdayOn=localStorage.getItem(KEY+'-bdaynotif')!=='0'}catch(e){}
 try{notifOn=localStorage.getItem(KEY+'-notif')!=='0';morningOn=localStorage.getItem(KEY+'-morning')!=='0';remindOn=localStorage.getItem(KEY+'-remind')!=='0'}catch(e){}
