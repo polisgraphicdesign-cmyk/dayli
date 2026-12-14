@@ -74,6 +74,13 @@ const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct
 const shortDate = due => `${+due.slice(8, 10)} ${MON[+due.slice(5, 7) - 1]}`;
 
 // Morning summary: the full list of today, overdue and open to-dos, one per line.
+// Birthdays falling on a local date (29 Feb is remembered on 28 Feb in other years).
+export function birthdaysOn(dev, date) {
+  const y = +date.slice(0, 4), m = +date.slice(5, 7) - 1, d = +date.slice(8, 10);
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  return (dev.bdays || []).filter(b => b.m === m && (b.d === d || (!leap && m === 1 && d === 28 && b.d === 29)));
+}
+
 export function morning(dev) {
   const L = localParts(dev.tz);
   const open = dev.items.filter(i => !i.done);
@@ -83,6 +90,8 @@ export function morning(dev) {
   const todos = open.filter(i => !i.due);
   const later = open.filter(i => i.due && i.due.slice(0, 10) > L.date).sort(byDue);
   const sections = [];
+  const bd = dev.bday !== false ? birthdaysOn(dev, L.date) : [];
+  if (bd.length) sections.push(["Birthdays", bd.map(b => `• ${b.name}`)]);
   if (today.length) sections.push(["Today", today.map(i => `• ${i.due.length > 10 ? i.due.slice(11, 16) + " " : ""}${i.text}`)]);
   if (overdue.length) sections.push(["Overdue", overdue.map(i => `• ${i.text} (${shortDate(i.due)})`)]);
   if (todos.length) sections.push(["To do", todos.map(i => `• ${i.text}`)]);
@@ -159,7 +168,12 @@ export class Store extends DurableObject {
         const L = localParts(dev.tz);
         const msgs = [];
         let changed = false;
-        if (L.hh === (dev.hour ?? 8) && dev.lastMorning !== L.date) { if (dev.morning !== false) msgs.push(morning(dev)); dev.lastMorning = L.date; changed = true; }
+        if (L.hh === (dev.hour ?? 8) && dev.lastMorning !== L.date) {
+          if (dev.morning !== false) msgs.push(morning(dev));
+          const bd = dev.bday !== false ? birthdaysOn(dev, L.date) : [];
+          if (bd.length) msgs.push({ title: bd.length === 1 ? `Today is ${bd[0].name}'s birthday` : `${bd.length} birthdays today`, body: bd.length === 1 ? "Don't forget to wish them a happy birthday." : bd.map(b => `• ${b.name}`).join("\n"), tag: "dayli-bday" });
+          dev.lastMorning = L.date; changed = true;
+        }
         const recent = localParts(dev.tz, Date.now() - 6 * 3600e3).iso;
         for (const it of dev.items) {
           if (it.kind !== "rem" || it.done || !it.due || it.due > L.iso) continue;
@@ -189,6 +203,12 @@ function clean(b) {
   if (s.keys && typeof s.keys.p256dh === "string" && typeof s.keys.auth === "string") out.sub.keys = { p256dh: s.keys.p256dh.slice(0, 200), auth: s.keys.auth.slice(0, 100) };
   out.tz = typeof b.tz === "string" ? b.tz.slice(0, 60) : "UTC";
   out.morning = b.morning !== false;
+  out.bday = b.bday !== false;
+  out.bdays = (Array.isArray(b.bdays) ? b.bdays : []).slice(0, 1000).map(x => ({
+    name: String(x && x.name || "").slice(0, 60),
+    d: Math.max(1, Math.min(31, parseInt(x && x.d) || 1)),
+    m: Math.max(0, Math.min(11, parseInt(x && x.m) || 0))
+  })).filter(x => x.name);
   out.remind = b.remind !== false;
   out.hour = Number.isInteger(b.hour) && b.hour >= 0 && b.hour < 24 ? b.hour : 8;
   out.items = (Array.isArray(b.items) ? b.items : []).slice(0, 500).map(i => ({
@@ -221,7 +241,7 @@ export default {
           return bk ? json({ ok: true, ...bk }) : json({ error: "No backup for this code" }, 404);
         }
         const d = raw.data || {};
-        const data = { items: Array.isArray(d.items) ? d.items.slice(0, 2000) : [], arch: Array.isArray(d.arch) ? d.arch.slice(-500) : [], name: String(d.name || "").slice(0, 40) };
+        const data = { items: Array.isArray(d.items) ? d.items.slice(0, 2000) : [], arch: Array.isArray(d.arch) ? d.arch.slice(-500) : [], name: String(d.name || "").slice(0, 40), bdays: Array.isArray(d.bdays) ? d.bdays.slice(0, 1000) : [] };
         if (JSON.stringify(data).length > 900000) return json({ error: "Too big" }, 413);
         return json({ ok: true, savedAt: await store.backupSave(hash, data) });
       }
