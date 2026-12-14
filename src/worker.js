@@ -91,7 +91,7 @@ export function morning(dev) {
   const later = open.filter(i => i.due && i.due.slice(0, 10) > L.date).sort(byDue);
   const sections = [];
   const bd = dev.bday !== false ? birthdaysOn(dev, L.date) : [];
-  if (bd.length) sections.push(["Birthdays", bd.map(b => `• ${b.name}`)]);
+  if (bd.length) sections.push(["🎂 Birthdays", bd.map(b => `• ${b.name}`)]);
   if (today.length) sections.push(["Today", today.map(i => `• ${i.due.length > 10 ? i.due.slice(11, 16) + " " : ""}${i.text}`)]);
   if (overdue.length) sections.push(["Overdue", overdue.map(i => `• ${i.text} (${shortDate(i.due)})`)]);
   if (todos.length) sections.push(["To do", todos.map(i => `• ${i.text}`)]);
@@ -110,7 +110,7 @@ export function morning(dev) {
   if (left) lines.push(`+${left} more in Dayli`);
   const body = lines.length ? lines.join("\n") : "Nothing due today. Enjoy your day.";
   const total = today.length + overdue.length + todos.length + later.length;
-  return { title: total ? `Good morning · ${today.length} today, ${total} in all` : "Good morning", body, tag: "dayli-morning" };
+  return { title: total ? `☀️ Good morning · ${today.length} today, ${total} in all` : "☀️ Good morning", body, tag: "dayli-morning" };
 }
 
 async function idOf(endpoint) {
@@ -171,7 +171,7 @@ export class Store extends DurableObject {
         if (L.hh === (dev.hour ?? 8) && dev.lastMorning !== L.date) {
           if (dev.morning !== false) msgs.push(morning(dev));
           const bd = dev.bday !== false ? birthdaysOn(dev, L.date) : [];
-          if (bd.length) msgs.push({ title: bd.length === 1 ? `Today is ${bd[0].name}'s birthday` : `${bd.length} birthdays today`, body: bd.length === 1 ? "Don't forget to wish them a happy birthday." : bd.map(b => `• ${b.name}`).join("\n"), tag: "dayli-bday" });
+          if (bd.length) msgs.push({ title: bd.length === 1 ? `🎂 ${bd[0].name}'s birthday today` : `🎂 ${bd.length} birthdays today`, body: bd.length === 1 ? "Birthday · Don't forget to wish them a happy birthday." : bd.map(b => `• ${b.name}`).join("\n"), tag: "dayli-bday" });
           dev.lastMorning = L.date; changed = true;
         }
         const recent = localParts(dev.tz, Date.now() - 6 * 3600e3).iso;
