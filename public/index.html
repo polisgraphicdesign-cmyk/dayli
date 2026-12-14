@@ -113,7 +113,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 </style>
 <section id="vProf" hidden>
   <div class="me"><span class="av" id="pAv">D</span><div><h2 id="pName">You</h2><p id="pSync">Saved on this device</p></div></div>
-  <div class="stats" id="pStats"></div>
+  <div class="stats" id="pStats" hidden></div>
   <div class="menu">
     <label style="display:flex;align-items:center;gap:10px;min-height:56px;padding:0 18px;font-weight:700;border-bottom:1px solid var(--line)">Name<input id="nameIn" maxlength="40" placeholder="Your name" style="flex:1;border:0;background:none;text-align:end;font-size:16px;outline:none;color:var(--mute)"></label>
     <button type="button" id="darkSw" role="switch" aria-checked="false">Dark mode<span class="sw"><i></i></span></button>
@@ -239,15 +239,40 @@ html[data-mode=dark] .npill{background:rgba(255,255,255,.14)}
     html[data-mode=dark] .tg-reminder{background:#3b2216;color:#ff9d6c}html[data-mode=dark] .tg-note{background:#2a2140;color:#c4a6ff}html[data-mode=dark] .tg-payment{background:#123222;color:#5ee39a}
     .dot-reminder{background:#f05a28}.dot-note{background:#8b5cf6}.dot-payment{background:#22a35a}
     </style>
-    <div class="tags" id="tags" role="group" aria-label="Tag">
-      <button type="button" data-t="reminder" aria-pressed="true"><i class="dot-reminder"></i>Reminder</button>
-      <button type="button" data-t="note" aria-pressed="false"><i class="dot-note"></i>Note</button>
-      <button type="button" data-t="payment" aria-pressed="false"><i class="dot-payment"></i>Payment</button>
+    <style>
+    .ncard{position:relative;background:var(--card);border-radius:20px;padding:4px 14px;margin-bottom:12px}
+    .nlab{display:block;font-size:13px;font-weight:700;color:var(--mute);padding:10px 0 0}
+    #tagBtn{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;border:0;background:none;padding:0;font-size:17px;font-weight:700;color:var(--ink);text-align:start}
+    #tagBtn i{width:12px;height:12px;border-radius:50%}
+    #tagBtn svg{width:20px;height:20px;margin-left:auto;color:var(--mute)}
+    #tagMenu li i .tdot{display:block;width:12px;height:12px;border-radius:50%}
+    #tagMenu li[aria-selected=true] i{background:var(--soft)!important}
+    .ncard textarea{display:block;width:100%;border:0;background:none;font-size:17px;line-height:1.4;padding:8px 0 12px;min-height:96px;resize:none;outline:none}
+    .nrow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;font-weight:700}
+    .nrow+.nrow{border-top:1px solid var(--line)}
+    .nrow input{border:0;background:var(--bg);border-radius:12px;padding:0 12px;min-height:40px;font-size:16px;font-weight:700;color:var(--or);text-align:center;outline:none;min-width:130px}
+    .nrow input:invalid,.nrow input[value=""]{color:var(--mute)}
+    .nclr{border:0;background:none;color:var(--mute);font-weight:700;font-size:14px;min-height:40px;padding:0 4px}
+    </style>
+    <div class="ncard" id="tagRow">
+      <span class="nlab">Tag</span>
+      <button type="button" id="tagBtn" aria-haspopup="listbox" aria-expanded="false"><i class="dot-reminder" id="tagDot"></i><span id="tagLbl">Reminder</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg></button>
+      <ul class="ddm" id="tagMenu" role="listbox" aria-label="Tag" hidden>
+        <li role="option" data-t="reminder" tabindex="-1"><i><span class="tdot dot-reminder"></span></i>Reminder<b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></li>
+        <li role="option" data-t="note" tabindex="-1"><i><span class="tdot dot-note"></span></i>Note<b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></li>
+        <li role="option" data-t="payment" tabindex="-1"><i><span class="tdot dot-payment"></span></i>Payment<b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></li>
+      </ul>
     </div>
-    <div class="fbox">
-      <input id="txt" placeholder="Title" aria-label="Title" required maxlength="200">
-      <textarea id="body" placeholder="Write your note…" aria-label="Note" maxlength="5000"></textarea>
-      <label id="dueRow"><span id="dueLbl">Alert at</span><input id="due" type="datetime-local"></label>
+    <div class="ncard">
+      <label class="nlab" for="txt">Dayli</label>
+      <textarea id="txt" placeholder="Write your Dayli…" required maxlength="200" rows="3"></textarea>
+      <textarea id="body" hidden></textarea>
+    </div>
+    <div class="ncard">
+      <div class="nrow"><label for="dDate">Date</label><input id="dDate" type="date"></div>
+      <div class="nrow"><label for="dTime">Time</label><input id="dTime" type="time"></div>
+      <div class="nrow" style="min-height:40px"><span class="nlab" style="padding:0;font-weight:600">Optional. No date means no alert.</span><button type="button" class="nclr" id="dClear">Clear</button></div>
+      <input id="due" type="hidden"><span id="dueRow" hidden><span id="dueLbl"></span></span>
     </div>
     <div class="sb">
       <button class="save" id="save">Save</button>
@@ -533,19 +558,20 @@ function renderProfile(){
 function openSheet(it,k){
   editing=it?it.id:null;kind=it?it.kind:'rem';
   $('f').reset();
-  if(it){$('txt').value=it.text;$('body').value=it.body||'';$('due').value=it.due||''}
+  if(it){$('txt').value=it.text;$('body').value=it.body||'';$('due').value=it.due||'';$('dDate').value=(it.due||'').slice(0,10);$('dTime').value=(it.due||'').slice(11,16)}
+  tagOpen(false);
   tag=it&&TAGS[it.tag]?it.tag:'reminder';showTags();
-  $('sTitle').textContent=(it?'Edit ':'New ')+SING[kind];
+  $('sTitle').textContent=it?'Edit Dayli':'New Dayli';
   $('sDel').hidden=!it;
   ddOpen(false);sheetMode();$('scrim').hidden=false;movePill();$('scrim').scrollTop=0;document.body.style.overflow='hidden';setTimeout(()=>$('txt').focus(),60);unlockAudio();
 }
 function sheetMode(){
   $('kindLbl').textContent={rem:'Reminder',todo:'To-do',note:'Note'}[kind];document.querySelectorAll('#kindMenu li').forEach(l=>l.setAttribute('aria-selected',l.dataset.k===kind));
   $('seg').hidden=true;
-  $('body').hidden=kind!=='note';$('dueRow').hidden=kind==='note';
+  $('body').hidden=kind!=='note';$('dueRow').hidden=true;
   $('dueLbl').textContent=kind==='rem'?'Alert at':'Due';
-  $('txt').placeholder=kind==='rem'?'Remind me to…':kind==='todo'?'What needs doing?':'Title';
-  if(!editing)$('sTitle').textContent='New '+SING[kind];
+  $('txt').placeholder='Write your Dayli…';
+  if(!editing)$('sTitle').textContent='New Dayli';
 }
 const closeSheet=()=>{$('scrim').hidden=true;editing=null;movePill();document.body.style.overflow=''};
 const ddOpen=o=>{$('kindMenu').hidden=!o;$('kindBtn').setAttribute('aria-expanded',o);if(o)($('kindMenu').querySelector('[aria-selected=true]')||$('kindMenu').firstElementChild).focus()};
@@ -563,10 +589,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('scrim').hidden)
 $('f').addEventListener('submit',e=>{
   e.preventDefault();
   const text=$('txt').value.trim();if(!text)return;
-  if(kind==='rem'&&!$('due').value){$('due').focus();toast('Pick a time for the alert');return}
+  {const d=$('dDate').value,t=$('dTime').value;let v='';
+   if(d&&t)v=d+'T'+t;else if(d)v=d+'T09:00';
+   else if(t){const n=new Date(),x=new Date();const[h,m]=t.split(':');x.setHours(+h,+m,0,0);if(x<=n)x.setDate(x.getDate()+1);v=toLocal(x)}
+   $('due').value=v;}
   const now=Date.now(),due=kind==='note'?'':$('due').value,body=kind==='note'?$('body').value:'';
   if(editing){const it=items.find(i=>i.id===editing);if(it){if(it.due!==due)it.fired=false;Object.assign(it,{text,body,due,tag,updated:now});put(it)}}
-  else{const it={id:uid(),kind,text,body,due,tag,done:false,fired:false,created:now,updated:now};items.push(it);put(it);toast('Added '+SING[kind])}
+  else{const it={id:uid(),kind,text,body,due,tag,done:false,fired:false,created:now,updated:now};items.push(it);put(it);toast('Added')}
   closeSheet();view='over';render();
 });
 $('sDel').onclick=async()=>{const it=items.find(i=>i.id===editing);if(!it)return;if(!await askDelete('Delete reminder?',q(it.text)+' will move to Deleted reminders in Profile.'))return;closeSheet();remove(it)};
@@ -612,8 +641,18 @@ $('cYes').onclick=()=>cfmDone&&cfmDone(true);
 $('cfm').addEventListener('click',e=>{if(e.target===$('cfm')&&cfmDone)cfmDone(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cfmDone){e.stopImmediatePropagation();cfmDone(false)}},true);
 const q=t=>'“'+(t.length>40?t.slice(0,40)+'…':t)+'”';
-function showTags(){document.querySelectorAll('#tags button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tag))}
-$('tags').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tag=b.dataset.t;showTags()}});
+function showTags(){
+  $('tagLbl').textContent=TAGS[tag];$('tagDot').className='dot-'+tag;
+  document.querySelectorAll('#tagMenu li').forEach(l=>l.setAttribute('aria-selected',l.dataset.t===tag));
+}
+function tagOpen(o){$('tagMenu').hidden=!o;$('tagBtn').setAttribute('aria-expanded',o);if(o)($('tagMenu').querySelector('[aria-selected=true]')||$('tagMenu').firstElementChild).focus()}
+$('tagRow').addEventListener('click',e=>{if(e.target.closest('#tagMenu'))return;e.stopPropagation();tagOpen($('tagMenu').hidden)});
+$('tagMenu').addEventListener('click',e=>{const l=e.target.closest('li');if(l){tag=l.dataset.t;showTags();tagOpen(false)}});
+$('tagMenu').addEventListener('keydown',e=>{const ls=[...$('tagMenu').children],i=ls.indexOf(document.activeElement);
+  if(e.key==='ArrowDown'){e.preventDefault();ls[(i+1)%ls.length].focus()}else if(e.key==='ArrowUp'){e.preventDefault();ls[(i+ls.length-1)%ls.length].focus()}
+  else if(e.key==='Enter'||e.key===' '){e.preventDefault();document.activeElement.click();$('tagBtn').focus()}else if(e.key==='Escape'){e.stopPropagation();tagOpen(false);$('tagBtn').focus()}});
+document.addEventListener('click',e=>{if(!e.target.closest('#tagRow')&&!$('tagMenu').hidden)tagOpen(false)});
+$('dClear').onclick=()=>{$('dDate').value='';$('dTime').value=''};
 function remove(it){items=items.filter(i=>i.id!==it.id);lastDeleted=[it];archive([it]);drop(it.id);render();toast('Deleted “'+it.text.slice(0,24)+'”',true)}
 $('undo').onclick=()=>{if(lastDeleted){const ids=new Set(lastDeleted.map(i=>i.id));arch=arch.filter(a=>!ids.has(a.id));saveArch();lastDeleted.forEach(i=>{items.push(i);put(i)});lastDeleted=null;render()}$('toast').hidden=true};
 function toast(msg,undo){$('tmsg').textContent=msg;$('undo').hidden=!undo;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,5000)}
