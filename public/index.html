@@ -495,7 +495,7 @@ function row(it){
   const sub=it.kind==='note'?'':it.due?fmt(it.due)+(late&&it.kind==='rem'?' · overdue':''):'';
   const av=it.kind==='note'?'':`<button class="ck" data-a="tick" aria-label="${it.done?'Mark not done':'Mark done'}"><span>${it.done?I.ok:''}</span></button>`;
   return `<li class="it${it.done?' done':''}" data-id="${esc(it.id)}">${av}
-   <button class="main" data-a="edit" aria-label="Edit ${esc(it.text)}"><strong>${esc(it.text)}${(()=>{const t=TAGS[it.tag]?it.tag:'reminder';return `<em class="tg tg-${t}">${TAGS[t]}</em>`})()}</strong>${sub?`<small class="${late?'late':''}">${esc(sub)}</small>`:''}${it.kind==='note'&&it.body?`<span>${esc(it.body)}</span>`:''}</button>
+   <button class="main" data-a="edit" aria-label="Edit ${esc(it.text)}"><strong>${esc(it.text)}${(()=>{const t=TAGS[it.tag]?it.tag:'reminder';return `<em class="tg tg-${t}">${TAGS[t]}</em>`})()}</strong>${it.kind==='note'&&it.body?`<span>${esc(it.body)}</span>`:''}</button>
    <span class="acts"><button class="ic rd" data-a="del" aria-label="Delete">${I.del}</button></span></li>`;
 }
 
