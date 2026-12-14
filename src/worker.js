@@ -80,11 +80,13 @@ export function morning(dev) {
   const byDue = (a, b) => a.due.localeCompare(b.due);
   const today = open.filter(i => i.due && i.due.slice(0, 10) === L.date).sort(byDue);
   const overdue = open.filter(i => i.due && i.due.slice(0, 10) < L.date).sort(byDue);
-  const todos = open.filter(i => i.kind === "todo" && !i.due);
+  const todos = open.filter(i => !i.due);
+  const later = open.filter(i => i.due && i.due.slice(0, 10) > L.date).sort(byDue);
   const sections = [];
   if (today.length) sections.push(["Today", today.map(i => `• ${i.kind === "rem" ? i.due.slice(11, 16) + " " : ""}${i.text}`)]);
   if (overdue.length) sections.push(["Overdue", overdue.map(i => `• ${i.text} (${shortDate(i.due)})`)]);
-  if (todos.length) sections.push(["To-dos", todos.map(i => `• ${i.text}`)]);
+  if (todos.length) sections.push(["To do", todos.map(i => `• ${i.text}`)]);
+  if (later.length) sections.push(["Coming up", later.map(i => `• ${i.text} (${shortDate(i.due)} ${i.due.slice(11, 16)})`)]);
   // Web push payloads are limited to about 4 KB, so very long lists end with "+N more".
   const lines = [];
   let bytes = 0, left = 0;
@@ -98,7 +100,8 @@ export function morning(dev) {
   }
   if (left) lines.push(`+${left} more in Dayli`);
   const body = lines.length ? lines.join("\n") : "Nothing due today. Enjoy your day.";
-  return { title: today.length ? `Good morning · ${today.length} today` : "Good morning", body, tag: "dayli-morning" };
+  const total = today.length + overdue.length + todos.length + later.length;
+  return { title: total ? `Good morning · ${today.length} today, ${total} in all` : "Good morning", body, tag: "dayli-morning" };
 }
 
 async function idOf(endpoint) {

@@ -278,7 +278,7 @@ html[data-mode=dark] .npill{background:rgba(255,255,255,.14)}
     <div class="ncard">
       <div class="nrow"><span class="nic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><input id="dDate" type="hidden"><button type="button" class="pkbtn" id="dDateBtn" aria-label="Date"></button></div>
       <div class="nrow"><span class="nic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><input id="dTime" type="hidden"><button type="button" class="pkbtn" id="dTimeBtn" aria-label="Time"></button></div>
-      <div class="nrow" style="min-height:40px"><span class="nlab" style="padding:0;font-weight:600">Optional. No date means no alert.</span><button type="button" class="nclr" id="dClear">Clear</button></div>
+      <div class="nrow" style="min-height:40px"><span class="nlab" style="padding:0;font-weight:600">Optional. Add a date or time to get an alert.</span><button type="button" class="nclr" id="dClear">Clear</button></div>
       <input id="due" type="hidden"><span id="dueRow" hidden><span id="dueLbl"></span></span>
     </div>
     <div class="sb">
@@ -600,7 +600,7 @@ function openSheet(it,k){
   editing=it?it.id:null;kind=it?it.kind:'rem';
   $('f').reset();
   if(it){$('txt').value=it.text;$('body').value=it.body||'';$('due').value=it.due||'';$('dDate').value=(it.due||'').slice(0,10);$('dTime').value=(it.due||'').slice(11,16)}
-  if(!it){const n=new Date();n.setSeconds(0,0);n.setMinutes(Math.ceil((n.getMinutes()+1)/5)*5);const v=toLocal(n);$('dDate').value=v.slice(0,10);$('dTime').value=v.slice(11,16)}
+  if(!it){$('dDate').value='';$('dTime').value=''}
   tagOpen(false);showDT();
   tag=it&&TAGS[it.tag]?it.tag:'reminder';showTags();
   $('sTitle').textContent=it?'Edit Dayli':'New Dayli';
