@@ -148,12 +148,12 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 </section>
 
 <style>
-.back{border:0;background:none;color:var(--or);font-weight:700;font-size:17px;min-height:44px;padding:0 4px;margin:-6px 0 6px}
+.back{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--ink);display:grid;place-items:center;margin:-4px 0 12px}.back svg{width:22px;height:22px}
 .ic.gr{background:var(--soft);color:var(--ink)}
 .arch .main{cursor:default}
 </style>
 <section id="vArch" hidden>
-  <button type="button" class="back" id="archBack">‹ Profile</button>
+  <button type="button" class="back" id="archBack" aria-label="Back to Profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
   <div id="archOut"></div>
   <div class="menu" id="archMenu"><button type="button" id="archEmpty" class="warn">Empty deleted reminders</button></div>
 </section>
@@ -237,7 +237,9 @@ html[data-mode=dark] .npill{background:rgba(255,255,255,.14)}
     .tags button[aria-pressed=true]{background:var(--ink);color:var(--onInk)}
     .tg{display:inline-block;font-style:normal;font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;margin-left:8px;vertical-align:2px;line-height:1.4;white-space:nowrap}
 .done .main strong .tg{opacity:.6}
-.main small.dinfo{font-size:13px;color:var(--mute);margin-top:2px;font-weight:500}
+.main small.dinfo{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--mute);margin-top:4px;font-weight:500}
+.main small.dinfo .tg{margin:0;vertical-align:0}
+.done .main small.dinfo .tg{opacity:.6}
     .tg-reminder{background:#fde6dc;color:#c2410c}.tg-note{background:#ece4fb;color:#6d28d9}.tg-payment{background:#dcf5e7;color:#15803d}.tg-appointment{background:#dceafd;color:#1d5fc0}.tg-call{background:#d6f3f2;color:#0b7a78}.tg-shopping{background:#fde0ea;color:#be2f63}
     html[data-mode=dark] .tg-reminder{background:#3b2216;color:#ff9d6c}html[data-mode=dark] .tg-note{background:#2a2140;color:#c4a6ff}html[data-mode=dark] .tg-payment{background:#123222;color:#5ee39a}html[data-mode=dark] .tg-appointment{background:#16263f;color:#7fb2ff}html[data-mode=dark] .tg-call{background:#0f2e2d;color:#5fd6d2}html[data-mode=dark] .tg-shopping{background:#3a1626;color:#ff86b0}
     .dot-reminder{background:#f05a28}.dot-note{background:#8b5cf6}.dot-payment{background:#22a35a}
@@ -498,7 +500,7 @@ function row(it){
   const sub=it.due?dueLabel(it.due):'';
   const av=it.kind==='note'?'':`<button class="ck" data-a="tick" aria-label="${it.done?'Mark not done':'Mark done'}"><span>${it.done?I.ok:''}</span></button>`;
   return `<li class="it${it.done?' done':''}" data-id="${esc(it.id)}">${av}
-   <button class="main" data-a="edit" aria-label="Edit ${esc(it.text)}"><strong>${esc(it.text)}${(()=>{const t=TAGS[it.tag]?it.tag:'reminder';return `<em class="tg tg-${t}">${TAGS[t]}</em>`})()}</strong>${sub?`<small class="dinfo">${esc(sub)}</small>`:''}${it.kind==='note'&&it.body?`<span>${esc(it.body)}</span>`:''}</button>
+   <button class="main" data-a="edit" aria-label="Edit ${esc(it.text)}"><strong>${esc(it.text)}</strong><small class="dinfo">${(()=>{const t=TAGS[it.tag]?it.tag:'reminder';return `<em class="tg tg-${t}">${TAGS[t]}</em>`})()}${esc(sub)}</small>${it.kind==='note'&&it.body?`<span>${esc(it.body)}</span>`:''}</button>
    <span class="acts"><button class="ic rd" data-a="del" aria-label="Delete">${I.del}</button></span></li>`;
 }
 
