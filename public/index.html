@@ -113,6 +113,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .bdtoday .bdt{display:block;min-width:0}.bdtoday b{display:block;font-size:16px}.bdtoday .bdt span{display:block;color:var(--mute);font-size:15px;font-weight:600;overflow-wrap:anywhere}
 .bdtoday.has .bdt span{color:var(--ink)}
 .bdtoday .bdn{display:block;font-style:normal;line-height:1.4}
+.bdtoday{padding:22px 20px;gap:16px;min-height:104px}.bdtoday .bdg{width:60px;height:60px;border-radius:18px}.bdtoday .bdg svg{width:32px;height:32px}.bdtoday b{font-size:20px;margin-bottom:2px}.bdtoday .bdt span{font-size:17px}.bdtoday .bdn{font-size:18px;font-weight:700;line-height:1.45}
 .none{color:var(--mute);padding:6px 18px 18px;margin:0}
 .empty{text-align:center;color:var(--mute);padding:44px 20px}
 .empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
@@ -484,7 +485,7 @@ function render(){
   if(view==='arch')return renderArch();
   if(view==='bday')return renderBday();
   const groups=CATS.map(([k,l])=>({k,l,list:sorted(k)}));
-  if(!items.some(i=>i.kind==='rem')){$('out').innerHTML=bdayToday()+`<div class="card"><div class="empty"><b>Nothing here yet</b>Tap + to add a reminder.</div></div>`;return}
+  if(!items.some(i=>i.kind==='rem')){$('out').innerHTML=bdayToday()+`<div class="card"><div class="empty"><b>Nothing here yet</b>Tap the bell below to add a reminder.</div></div>`;return}
   const show=groups;
   $('out').innerHTML=bdayToday()+show.map(g=>`<div class="card"><div class="ghd"><h2>${g.l}<span>${g.list.length}</span></h2><button data-add="${g.k}">Add</button></div>${g.list.length?`<ul class="list">${g.list.map(row).join('')}</ul>`:`<p class="none">No ${g.l.toLowerCase()} yet.</p>`}</div>`).join('');
 }
