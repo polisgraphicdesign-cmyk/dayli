@@ -194,7 +194,7 @@ function clean(b) {
     text: String(i.text || "").slice(0, 200),
     due: typeof i.due === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(i.due) ? i.due.slice(0, 16) : "",
     done: !!i.done,
-    tag: ["reminder", "note", "payment"].includes(i.tag) ? i.tag : ""
+    tag: ["reminder", "note", "payment", "appointment", "call", "shopping"].includes(i.tag) ? i.tag : ""
   }));
   return out;
 }

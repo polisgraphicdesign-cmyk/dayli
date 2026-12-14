@@ -235,8 +235,8 @@ html[data-mode=dark] .npill{background:rgba(255,255,255,.14)}
     .tags button[aria-pressed=true]{background:var(--ink);color:var(--onInk)}
     .tg{display:inline-block;font-style:normal;font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;margin-left:8px;vertical-align:2px;line-height:1.4;white-space:nowrap}
 .done .main strong .tg{opacity:.6}
-    .tg-reminder{background:#fde6dc;color:#c2410c}.tg-note{background:#ece4fb;color:#6d28d9}.tg-payment{background:#dcf5e7;color:#15803d}
-    html[data-mode=dark] .tg-reminder{background:#3b2216;color:#ff9d6c}html[data-mode=dark] .tg-note{background:#2a2140;color:#c4a6ff}html[data-mode=dark] .tg-payment{background:#123222;color:#5ee39a}
+    .tg-reminder{background:#fde6dc;color:#c2410c}.tg-note{background:#ece4fb;color:#6d28d9}.tg-payment{background:#dcf5e7;color:#15803d}.tg-appointment{background:#dceafd;color:#1d5fc0}.tg-call{background:#d6f3f2;color:#0b7a78}.tg-shopping{background:#fde0ea;color:#be2f63}
+    html[data-mode=dark] .tg-reminder{background:#3b2216;color:#ff9d6c}html[data-mode=dark] .tg-note{background:#2a2140;color:#c4a6ff}html[data-mode=dark] .tg-payment{background:#123222;color:#5ee39a}html[data-mode=dark] .tg-appointment{background:#16263f;color:#7fb2ff}html[data-mode=dark] .tg-call{background:#0f2e2d;color:#5fd6d2}html[data-mode=dark] .tg-shopping{background:#3a1626;color:#ff86b0}
     .dot-reminder{background:#f05a28}.dot-note{background:#8b5cf6}.dot-payment{background:#22a35a}
     </style>
     <style>
@@ -244,7 +244,7 @@ html[data-mode=dark] .npill{background:rgba(255,255,255,.14)}
     .nlab{display:block;font-size:13px;font-weight:700;color:var(--mute);padding:10px 0 0}
     #tagBtn{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;border:0;background:none;padding:0;font-size:17px;font-weight:700;color:var(--ink);text-align:start}
     #tagBtn .tico{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:#fff}#tagBtn .tico svg{width:20px;height:20px;margin:0;color:#fff}
-.ti-reminder{--tc:#f05a28}.ti-note{--tc:#8b5cf6}.ti-payment{--tc:#22a35a}
+.ti-reminder{--tc:#f05a28}.ti-note{--tc:#8b5cf6}.ti-payment{--tc:#22a35a}.ti-appointment{--tc:#2b7de9}.ti-call{--tc:#0f9d9a}.ti-shopping{--tc:#e0457b}
 #tagBtn .tico{background:var(--tc)}#tagMenu li i{background:color-mix(in srgb,var(--tc) 16%,transparent)!important;color:var(--tc)!important}#tagMenu li[aria-selected=true] i{background:var(--tc)!important;color:#fff!important}
     #tagBtn svg{width:20px;height:20px;margin-left:auto;color:var(--mute)}
             .ncard textarea{display:block;width:100%;border:0;background:none;font-size:17px;line-height:1.4;padding:8px 0 12px;min-height:96px;resize:none;outline:none}
@@ -262,6 +262,9 @@ html[data-mode=dark] .npill{background:rgba(255,255,255,.14)}
         <li role="option" data-t="reminder" tabindex="-1"><i class="ti-reminder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></i>Reminder<b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></li>
         <li role="option" data-t="note" tabindex="-1"><i class="ti-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3.5H7a2.5 2.5 0 0 0-2.5 2.5v12A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5V9z"/><path d="M14 3.5V9h5.5M8.5 13h7M8.5 16.5h5"/></svg></i>Note<b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></li>
         <li role="option" data-t="payment" tabindex="-1"><i class="ti-payment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/></svg></i>Payment<b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></li>
+        <li role="option" data-t="appointment" tabindex="-1"><i class="ti-appointment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3v3H8z"/></svg></i>Appointment<b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></li>
+        <li role="option" data-t="call" tabindex="-1"><i class="ti-call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16.5v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 1.1 3.7 2 2 0 0 1 3.1 1.5h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L7.1 9.4a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></i>Call<b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></li>
+        <li role="option" data-t="shopping" tabindex="-1"><i class="ti-shopping"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7z"/><path d="M9 7V5.5a3 3 0 0 1 6 0V7"/></svg></i>Shopping<b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></li>
       </ul>
     </div>
     <div class="ncard">
@@ -308,7 +311,7 @@ html[data-mode=dark] .npill{background:rgba(255,255,255,.14)}
 const CODE = "__CODE__";
 const SITE = "https://dayli.polisgraphicdesign.workers.dev";
 
-const TAG = { reminder: "#f05a28", note: "#8b5cf6", payment: "#22a35a" };
+const TAG = { reminder: "#f05a28", note: "#8b5cf6", payment: "#22a35a", appointment: "#2b7de9", call: "#0f9d9a", shopping: "#e0457b" };
 const ink = Color.dynamic(new Color("#0b0b0c"), new Color("#f5f5f7"));
 const mute = Color.dynamic(new Color("#7c7c84"), new Color("#98989f"));
 const red = Color.dynamic(new Color("#d92f23"), new Color("#ff6b5e"));
@@ -412,7 +415,7 @@ Script.complete();
 <script>
 {
 const $=s=>document.getElementById(s);
-const TAGS={reminder:'Reminder',note:'Note',payment:'Payment'};let tag='reminder';
+const TAGS={reminder:'Reminder',note:'Note',payment:'Payment',appointment:'Appointment',call:'Call',shopping:'Shopping'};let tag='reminder';
 function movePill(){
   const pos=$('scrim')&&!$('scrim').hidden?1:(typeof view!=='undefined'&&(view==='prof'||view==='arch'))?2:0;
   $('npill').style.transform='translateX('+pos*100+'%)';
