@@ -253,7 +253,9 @@ html[data-mode=dark] .npill{background:rgba(255,255,255,.14)}
     .nrow input{border:0;background:var(--bg);border-radius:12px;padding:0 12px;min-height:40px;font-size:16px;font-weight:700;color:var(--or);text-align:center;outline:none;min-width:130px}
     .nrow input:invalid,.nrow input[value=""]{color:var(--mute)}
     .nic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--soft);color:var(--ink)}.nic svg{width:20px;height:20px}
-.nrow input{flex:1;max-width:220px}
+.nrow input{flex:1;max-width:none;text-align:right;padding:0 14px}
+.nrow input::-webkit-date-and-time-value{text-align:right}
+.nrow input::-webkit-datetime-edit{justify-content:flex-end}
 .nclr{border:0;background:none;color:var(--mute);font-weight:700;font-size:14px;min-height:40px;padding:0 4px}
     </style>
     <div class="ncard" id="tagRow">
