@@ -242,35 +242,35 @@ html[data-mode=dark] .npill{background:rgba(255,255,255,.14)}
     <style>
     .ncard{position:relative;background:var(--card);border-radius:20px;padding:4px 14px;margin-bottom:12px}
     .nlab{display:block;font-size:13px;font-weight:700;color:var(--mute);padding:10px 0 0}
-    #tagBtn{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;border:0;background:none;padding:0;font-size:17px;font-weight:700;color:var(--ink);text-align:start}
-    #tagBtn i{width:12px;height:12px;border-radius:50%}
+    #tagBtn{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;border:0;background:none;padding:0;font-size:17px;font-weight:700;color:var(--ink);text-align:start}
+    #tagBtn .tico{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:#fff}#tagBtn .tico svg{width:20px;height:20px;margin:0;color:#fff}
+.ti-reminder{--tc:#f05a28}.ti-note{--tc:#8b5cf6}.ti-payment{--tc:#22a35a}
+#tagBtn .tico{background:var(--tc)}#tagMenu li i{background:color-mix(in srgb,var(--tc) 16%,transparent)!important;color:var(--tc)!important}#tagMenu li[aria-selected=true] i{background:var(--tc)!important;color:#fff!important}
     #tagBtn svg{width:20px;height:20px;margin-left:auto;color:var(--mute)}
-    #tagMenu li i .tdot{display:block;width:12px;height:12px;border-radius:50%}
-    #tagMenu li[aria-selected=true] i{background:var(--soft)!important}
-    .ncard textarea{display:block;width:100%;border:0;background:none;font-size:17px;line-height:1.4;padding:8px 0 12px;min-height:96px;resize:none;outline:none}
+            .ncard textarea{display:block;width:100%;border:0;background:none;font-size:17px;line-height:1.4;padding:8px 0 12px;min-height:96px;resize:none;outline:none}
     .nrow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;font-weight:700}
     .nrow+.nrow{border-top:1px solid var(--line)}
     .nrow input{border:0;background:var(--bg);border-radius:12px;padding:0 12px;min-height:40px;font-size:16px;font-weight:700;color:var(--or);text-align:center;outline:none;min-width:130px}
     .nrow input:invalid,.nrow input[value=""]{color:var(--mute)}
-    .nclr{border:0;background:none;color:var(--mute);font-weight:700;font-size:14px;min-height:40px;padding:0 4px}
+    .nic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--soft);color:var(--ink)}.nic svg{width:20px;height:20px}
+.nrow input{flex:1;max-width:220px}
+.nclr{border:0;background:none;color:var(--mute);font-weight:700;font-size:14px;min-height:40px;padding:0 4px}
     </style>
     <div class="ncard" id="tagRow">
-      <span class="nlab">Tag</span>
-      <button type="button" id="tagBtn" aria-haspopup="listbox" aria-expanded="false"><i class="dot-reminder" id="tagDot"></i><span id="tagLbl">Reminder</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg></button>
+      <button type="button" id="tagBtn" aria-haspopup="listbox" aria-expanded="false"><i class="tico ti-reminder" id="tagDot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></i><span id="tagLbl">Reminder</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg></button>
       <ul class="ddm" id="tagMenu" role="listbox" aria-label="Tag" hidden>
-        <li role="option" data-t="reminder" tabindex="-1"><i><span class="tdot dot-reminder"></span></i>Reminder<b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></li>
-        <li role="option" data-t="note" tabindex="-1"><i><span class="tdot dot-note"></span></i>Note<b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></li>
-        <li role="option" data-t="payment" tabindex="-1"><i><span class="tdot dot-payment"></span></i>Payment<b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></li>
+        <li role="option" data-t="reminder" tabindex="-1"><i class="ti-reminder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></i>Reminder<b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></li>
+        <li role="option" data-t="note" tabindex="-1"><i class="ti-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3.5H7a2.5 2.5 0 0 0-2.5 2.5v12A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5V9z"/><path d="M14 3.5V9h5.5M8.5 13h7M8.5 16.5h5"/></svg></i>Note<b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></li>
+        <li role="option" data-t="payment" tabindex="-1"><i class="ti-payment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/></svg></i>Payment<b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></li>
       </ul>
     </div>
     <div class="ncard">
-      <label class="nlab" for="txt">Dayli</label>
-      <textarea id="txt" placeholder="Write your Dayli…" required maxlength="200" rows="3"></textarea>
+      <textarea id="txt" aria-label="Dayli" placeholder="Write your Dayli…" required maxlength="200" rows="3"></textarea>
       <textarea id="body" hidden></textarea>
     </div>
     <div class="ncard">
-      <div class="nrow"><label for="dDate">Date</label><input id="dDate" type="date"></div>
-      <div class="nrow"><label for="dTime">Time</label><input id="dTime" type="time"></div>
+      <div class="nrow"><span class="nic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><input id="dDate" type="date" aria-label="Date"></div>
+      <div class="nrow"><span class="nic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><input id="dTime" type="time" aria-label="Time"></div>
       <div class="nrow" style="min-height:40px"><span class="nlab" style="padding:0;font-weight:600">Optional. No date means no alert.</span><button type="button" class="nclr" id="dClear">Clear</button></div>
       <input id="due" type="hidden"><span id="dueRow" hidden><span id="dueLbl"></span></span>
     </div>
@@ -559,6 +559,7 @@ function openSheet(it,k){
   editing=it?it.id:null;kind=it?it.kind:'rem';
   $('f').reset();
   if(it){$('txt').value=it.text;$('body').value=it.body||'';$('due').value=it.due||'';$('dDate').value=(it.due||'').slice(0,10);$('dTime').value=(it.due||'').slice(11,16)}
+  if(!it){const n=new Date();n.setSeconds(0,0);n.setMinutes(Math.ceil((n.getMinutes()+1)/5)*5);const v=toLocal(n);$('dDate').value=v.slice(0,10);$('dTime').value=v.slice(11,16)}
   tagOpen(false);
   tag=it&&TAGS[it.tag]?it.tag:'reminder';showTags();
   $('sTitle').textContent=it?'Edit Dayli':'New Dayli';
@@ -642,7 +643,7 @@ $('cfm').addEventListener('click',e=>{if(e.target===$('cfm')&&cfmDone)cfmDone(fa
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cfmDone){e.stopImmediatePropagation();cfmDone(false)}},true);
 const q=t=>'“'+(t.length>40?t.slice(0,40)+'…':t)+'”';
 function showTags(){
-  $('tagLbl').textContent=TAGS[tag];$('tagDot').className='dot-'+tag;
+  $('tagLbl').textContent=TAGS[tag];$('tagDot').className='tico ti-'+tag;$('tagDot').innerHTML=document.querySelector('#tagMenu li[data-t='+tag+'] i').innerHTML;
   document.querySelectorAll('#tagMenu li').forEach(l=>l.setAttribute('aria-selected',l.dataset.t===tag));
 }
 function tagOpen(o){$('tagMenu').hidden=!o;$('tagBtn').setAttribute('aria-expanded',o);if(o)($('tagMenu').querySelector('[aria-selected=true]')||$('tagMenu').firstElementChild).focus()}
