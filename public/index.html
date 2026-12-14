@@ -256,6 +256,8 @@ html[data-mode=dark] .npill{background:rgba(255,255,255,.14)}
 .nrow input{flex:1;max-width:none;text-align:right;padding:0 14px}
 .nrow input::-webkit-date-and-time-value{text-align:right}
 .nrow input::-webkit-datetime-edit{justify-content:flex-end}
+.pkbtn{flex:1;border:0;background:var(--bg);border-radius:12px;min-height:42px;padding:0 14px;font-size:16px;font-weight:700;color:var(--or);text-align:right}
+.pkbtn.empty{color:var(--mute);font-weight:600}
 .nclr{border:0;background:none;color:var(--mute);font-weight:700;font-size:14px;min-height:40px;padding:0 4px}
     </style>
     <div class="ncard" id="tagRow">
@@ -274,8 +276,8 @@ html[data-mode=dark] .npill{background:rgba(255,255,255,.14)}
       <textarea id="body" hidden></textarea>
     </div>
     <div class="ncard">
-      <div class="nrow"><span class="nic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><input id="dDate" type="date" aria-label="Date"></div>
-      <div class="nrow"><span class="nic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><input id="dTime" type="time" aria-label="Time"></div>
+      <div class="nrow"><span class="nic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><input id="dDate" type="hidden"><button type="button" class="pkbtn" id="dDateBtn" aria-label="Date"></button></div>
+      <div class="nrow"><span class="nic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><input id="dTime" type="hidden"><button type="button" class="pkbtn" id="dTimeBtn" aria-label="Time"></button></div>
       <div class="nrow" style="min-height:40px"><span class="nlab" style="padding:0;font-weight:600">Optional. No date means no alert.</span><button type="button" class="nclr" id="dClear">Clear</button></div>
       <input id="due" type="hidden"><span id="dueRow" hidden><span id="dueLbl"></span></span>
     </div>
@@ -408,6 +410,40 @@ if (config.runsInWidget) Script.setWidget(w);
 else await w.presentMedium();
 Script.complete();
 </script>
+<style>
+.pk{position:fixed;inset:0;z-index:11;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;padding:12px 12px max(12px,env(safe-area-inset-bottom))}
+.pkbox{width:100%;max-width:380px;background:var(--pop);border-radius:26px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.pkhd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.pkhd h2,.pkbox h3{margin:0;font-size:19px;font-weight:800}
+.pkn{width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);display:grid;place-items:center}.pkn svg{width:18px;height:18px}
+.pkwk,.pkgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.pkwk{font-size:12px;font-weight:700;color:var(--mute);padding:4px 0}
+.pkgrid button{aspect-ratio:1;min-height:40px;border:0;background:none;border-radius:50%;font-size:16px;font-weight:600;color:var(--ink)}
+.pkgrid button.td{box-shadow:inset 0 0 0 2px var(--or);color:var(--or)}
+.pkgrid button.sel{background:var(--ink);color:var(--onInk);box-shadow:none}
+.pkgrid button.old{color:var(--mute)}
+.pklab{font-size:13px;font-weight:700;color:var(--mute);margin:12px 2px 6px}
+.pkh,.pkm{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.pkh button,.pkm button{min-height:42px;border:0;border-radius:12px;background:var(--bg);font-size:16px;font-weight:700;color:var(--ink)}
+.pkh button.sel,.pkm button.sel{background:var(--ink);color:var(--onInk)}
+.pkbig{text-align:center;font-size:40px;font-weight:800;letter-spacing:-.02em;color:var(--or);margin:4px 0 2px}
+.pkft{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.pkft button{min-height:50px;border:0;border-radius:14px;font-weight:800;font-size:16px}
+.pkft .pkc{background:rgba(120,120,128,.18);color:var(--ink)}.pkft .pko{background:var(--ink);color:var(--onInk)}
+</style>
+<div class="pk" id="pk" hidden><div class="pkbox" role="dialog" aria-modal="true" aria-label="Pick date or time">
+  <div id="pkDate">
+    <div class="pkhd"><button type="button" class="pkn" id="pkPrev" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="pkT"></h2><button type="button" class="pkn" id="pkNext" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <div class="pkwk" id="pkWk"></div>
+    <div class="pkgrid" id="pkDays"></div>
+  </div>
+  <div id="pkTime">
+    <div class="pkbig" id="pkNow">09:00</div>
+    <div class="pklab">Hour</div><div class="pkh" id="pkHours"></div>
+    <div class="pklab">Minute</div><div class="pkm" id="pkMins"></div>
+  </div>
+  <div class="pkft"><button type="button" class="pkc" id="pkClear">Clear</button><button type="button" class="pko" id="pkOk">Done</button></div>
+</div></div>
 <div class="toast" id="toast" hidden><span id="tmsg"></span><button id="undo" type="button">Undo</button></div>
 <div class="alarm" id="alarm" role="alertdialog" aria-live="assertive" hidden>
   <h2 id="atxt"></h2><p id="awhen"></p>
@@ -565,7 +601,7 @@ function openSheet(it,k){
   $('f').reset();
   if(it){$('txt').value=it.text;$('body').value=it.body||'';$('due').value=it.due||'';$('dDate').value=(it.due||'').slice(0,10);$('dTime').value=(it.due||'').slice(11,16)}
   if(!it){const n=new Date();n.setSeconds(0,0);n.setMinutes(Math.ceil((n.getMinutes()+1)/5)*5);const v=toLocal(n);$('dDate').value=v.slice(0,10);$('dTime').value=v.slice(11,16)}
-  tagOpen(false);
+  tagOpen(false);showDT();
   tag=it&&TAGS[it.tag]?it.tag:'reminder';showTags();
   $('sTitle').textContent=it?'Edit Dayli':'New Dayli';
   $('sDel').hidden=!it;
@@ -658,7 +694,50 @@ $('tagMenu').addEventListener('keydown',e=>{const ls=[...$('tagMenu').children],
   if(e.key==='ArrowDown'){e.preventDefault();ls[(i+1)%ls.length].focus()}else if(e.key==='ArrowUp'){e.preventDefault();ls[(i+ls.length-1)%ls.length].focus()}
   else if(e.key==='Enter'||e.key===' '){e.preventDefault();document.activeElement.click();$('tagBtn').focus()}else if(e.key==='Escape'){e.stopPropagation();tagOpen(false);$('tagBtn').focus()}});
 document.addEventListener('click',e=>{if(!e.target.closest('#tagRow')&&!$('tagMenu').hidden)tagOpen(false)});
-$('dClear').onclick=()=>{$('dDate').value='';$('dTime').value=''};
+$('dClear').onclick=()=>{$('dDate').value='';$('dTime').value='';showDT()};
+/* themed date & time picker */
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+function showDT(){
+  const d=$('dDate').value,t=$('dTime').value;
+  if(d){const x=new Date(d+'T12:00'),diff=Math.round((sod(x)-sod(new Date()))/864e5);$('dDateBtn').textContent=diff===0?'Today':diff===1?'Tomorrow':x.toLocaleDateString([], {weekday:'short',day:'numeric',month:'short',year:x.getFullYear()===new Date().getFullYear()?undefined:'numeric'})}
+  else $('dDateBtn').textContent='No date';
+  $('dDateBtn').classList.toggle('empty',!d);
+  if(t){const x=new Date();x.setHours(+t.slice(0,2),+t.slice(3,5),0,0);$('dTimeBtn').textContent=x.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}
+  else $('dTimeBtn').textContent='No time';
+  $('dTimeBtn').classList.toggle('empty',!t);
+}
+let pkMode='date',pkY=0,pkM=0,pkSel='',pkH=9,pkMin=0;
+{const b=new Date(2024,0,1);$('pkWk').innerHTML=[0,1,2,3,4,5,6].map(i=>{const x=new Date(b);x.setDate(1+i);return '<span>'+esc(x.toLocaleDateString([], {weekday:'narrow'}))+'</span>'}).join('')}
+function renderCal(){
+  $('pkT').textContent=new Date(pkY,pkM,1).toLocaleDateString([], {month:'long',year:'numeric'});
+  const off=(new Date(pkY,pkM,1).getDay()+6)%7,n=new Date(pkY,pkM+1,0).getDate(),today=ymd(new Date());
+  let h='';for(let i=0;i<off;i++)h+='<span></span>';
+  for(let d=1;d<=n;d++){const v=`${pkY}-${pad(pkM+1)}-${pad(d)}`;h+=`<button type="button" data-d="${v}" class="${v===pkSel?'sel':''} ${v===today?'td':''} ${v<today?'old':''}">${d}</button>`}
+  $('pkDays').innerHTML=h;
+}
+function renderTime(){
+  $('pkNow').textContent=pad(pkH)+':'+pad(pkMin);
+  $('pkHours').innerHTML=Array.from({length:24},(_,h)=>`<button type="button" data-h="${h}" class="${h===pkH?'sel':''}">${pad(h)}</button>`).join('');
+  $('pkMins').innerHTML=Array.from({length:12},(_,i)=>i*5).map(m=>`<button type="button" data-m="${m}" class="${m===pkMin?'sel':''}">${pad(m)}</button>`).join('');
+}
+function openPk(mode){
+  pkMode=mode;$('pkDate').hidden=mode!=='date';$('pkTime').hidden=mode!=='time';
+  if(mode==='date'){pkSel=$('dDate').value;const b=pkSel?new Date(pkSel+'T12:00'):new Date();pkY=b.getFullYear();pkM=b.getMonth();renderCal()}
+  else{const t=$('dTime').value;if(t){pkH=+t.slice(0,2);pkMin=+t.slice(3,5)}else{const n=new Date();pkH=n.getHours();pkMin=Math.min(55,Math.ceil(n.getMinutes()/5)*5)}renderTime()}
+  $('pk').hidden=false;
+}
+const closePk=()=>{$('pk').hidden=true};
+$('dDateBtn').onclick=()=>openPk('date');
+$('dTimeBtn').onclick=()=>openPk('time');
+$('pkPrev').onclick=()=>{pkM--;if(pkM<0){pkM=11;pkY--}renderCal()};
+$('pkNext').onclick=()=>{pkM++;if(pkM>11){pkM=0;pkY++}renderCal()};
+$('pkDays').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){pkSel=b.dataset.d;renderCal()}});
+$('pkHours').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b){pkH=+b.dataset.h;renderTime()}});
+$('pkMins').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){pkMin=+b.dataset.m;renderTime()}});
+$('pkOk').onclick=()=>{if(pkMode==='date'){if(pkSel)$('dDate').value=pkSel}else $('dTime').value=pad(pkH)+':'+pad(pkMin);showDT();closePk()};
+$('pkClear').onclick=()=>{if(pkMode==='date')$('dDate').value='';else $('dTime').value='';showDT();closePk()};
+$('pk').addEventListener('click',e=>{if(e.target===$('pk'))closePk()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pk').hidden){e.stopImmediatePropagation();closePk()}},true);
 function remove(it){items=items.filter(i=>i.id!==it.id);lastDeleted=[it];archive([it]);drop(it.id);render();toast('Deleted “'+it.text.slice(0,24)+'”',true)}
 $('undo').onclick=()=>{if(lastDeleted){const ids=new Set(lastDeleted.map(i=>i.id));arch=arch.filter(a=>!ids.has(a.id));saveArch();lastDeleted.forEach(i=>{items.push(i);put(i)});lastDeleted=null;render()}$('toast').hidden=true};
 function toast(msg,undo){$('tmsg').textContent=msg;$('undo').hidden=!undo;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,5000)}
