@@ -138,6 +138,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
   <div class="bk">
     <div class="hd"><b>Cloud backup</b><small id="bkStat">Saving to your Cloudflare…</small></div>
     <button type="button" class="row" id="bkCopy">Backup code<code id="bkCode"></code></button>
+    <button type="button" class="row" id="wCopy">Copy home screen widget<span style="color:var(--mute)">›</span></button>
     <button type="button" class="row" id="bkOpen">Restore from a backup code<span style="color:var(--mute)">›</span></button>
     <div class="box" id="bkBox" hidden><input id="bkIn" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="19" aria-label="Backup code"><button type="button" id="bkGo">Restore</button></div>
   </div>
@@ -277,6 +278,106 @@ html[data-mode=dark] .npill{background:rgba(255,255,255,.14)}
 .cbox .cyes{background:var(--rd);color:#fff}
 </style>
 <div class="cfm" id="cfm" hidden><div class="cbox" role="alertdialog" aria-modal="true" aria-labelledby="cT" aria-describedby="cM"><h2 id="cT"></h2><p id="cM"></p><div class="two"><button type="button" class="cno" id="cNo">Cancel</button><button type="button" class="cyes" id="cYes">Delete</button></div></div></div>
+<script type="text/plain" id="wtpl">// Dayli widget for Scriptable (scriptable.app)
+// Shows today's reminders, then overdue and upcoming ones, from your Dayli cloud backup.
+const CODE = "__CODE__";
+const SITE = "https://dayli.polisgraphicdesign.workers.dev";
+
+const TAG = { reminder: "#f05a28", note: "#8b5cf6", payment: "#22a35a" };
+const ink = Color.dynamic(new Color("#0b0b0c"), new Color("#f5f5f7"));
+const mute = Color.dynamic(new Color("#7c7c84"), new Color("#98989f"));
+const red = Color.dynamic(new Color("#d92f23"), new Color("#ff6b5e"));
+const pad = n => String(n).padStart(2, "0");
+
+async function loadItems() {
+  const r = new Request(SITE + "/api/restore");
+  r.method = "POST";
+  r.headers = { "content-type": "application/json" };
+  r.body = JSON.stringify({ code: CODE });
+  r.timeoutInterval = 15;
+  const j = await r.loadJSON();
+  if (!j || !j.ok) throw new Error(j && j.error ? j.error : "No backup found");
+  const items = (j.data && j.data.items) || [];
+  Keychain.set("dayli-cache", JSON.stringify(items));
+  return items;
+}
+
+let items = [], offline = false;
+try { items = await loadItems(); }
+catch (e) {
+  offline = true;
+  if (Keychain.contains("dayli-cache")) items = JSON.parse(Keychain.get("dayli-cache"));
+}
+
+const now = new Date();
+const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+const nowIso = `${today}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+const open = items.filter(i => i && i.kind === "rem" && !i.done && i.due).sort((a, b) => a.due.localeCompare(b.due));
+const todays = open.filter(i => i.due.slice(0, 10) === today);
+const overdue = open.filter(i => i.due.slice(0, 10) < today);
+const later = open.filter(i => i.due.slice(0, 10) > today);
+
+const fam = config.widgetFamily || "medium";
+const max = fam === "small" ? 3 : fam === "large" ? 9 : 4;
+
+const w = new ListWidget();
+w.backgroundColor = Color.dynamic(new Color("#ffffff"), new Color("#1c1c1e"));
+w.setPadding(14, 16, 14, 16);
+w.url = SITE;
+w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
+
+const head = w.addStack();
+head.centerAlignContent();
+const t = head.addText("Today");
+t.font = Font.heavySystemFont(fam === "small" ? 16 : 18);
+t.textColor = ink;
+head.addSpacer();
+const c = head.addText(String(todays.length));
+c.font = Font.heavySystemFont(fam === "small" ? 16 : 18);
+c.textColor = new Color("#f05a28");
+w.addSpacer(8);
+
+function row(it, label, late) {
+  const s = w.addStack();
+  s.centerAlignContent();
+  s.spacing = 6;
+  const dot = s.addText("●");
+  dot.font = Font.systemFont(8);
+  dot.textColor = new Color(TAG[it.tag] || TAG.reminder);
+  if (fam !== "small") {
+    const tm = s.addText(label);
+    tm.font = Font.semiboldMonospacedSystemFont(12);
+    tm.textColor = late ? red : mute;
+  }
+  const tx = s.addText(it.text || "");
+  tx.font = Font.semiboldSystemFont(fam === "small" ? 12 : 14);
+  tx.textColor = ink;
+  tx.lineLimit = 1;
+  w.addSpacer(4);
+}
+
+const short = d => `${+d.slice(8, 10)}/${+d.slice(5, 7)}`;
+let shown = 0;
+for (const it of todays) { if (shown >= max) break; row(it, it.due.slice(11, 16), it.due <= nowIso); shown++; }
+for (const it of overdue) { if (shown >= max) break; row(it, short(it.due), true); shown++; }
+if (!todays.length && !overdue.length) {
+  const n = w.addText("Nothing due today");
+  n.font = Font.semiboldSystemFont(14);
+  n.textColor = mute;
+  w.addSpacer(6);
+}
+for (const it of later) { if (shown >= max) break; row(it, short(it.due), false); shown++; }
+
+const left = open.length - shown;
+w.addSpacer();
+const f = w.addText(offline ? "Offline · last saved list" : left > 0 ? `+${left} more in Dayli` : "Dayli");
+f.font = Font.mediumSystemFont(11);
+f.textColor = mute;
+
+if (config.runsInWidget) Script.setWidget(w);
+else await w.presentMedium();
+Script.complete();
+</script>
 <div class="toast" id="toast" hidden><span id="tmsg"></span><button id="undo" type="button">Undo</button></div>
 <div class="alarm" id="alarm" role="alertdialog" aria-live="assertive" hidden>
   <h2 id="atxt"></h2><p id="awhen"></p>
@@ -602,6 +703,11 @@ $('bkGo').onclick=async()=>{
     $('bkBox').hidden=true;$('bkIn').value='';
     saveArch();saveLocal();render();toast(n?'Restored '+n+' reminder'+(n>1?'s':''):'Backup restored');
   }catch(e){toast('Restore failed. Are you online?')}
+};
+$('wCopy').onclick=async()=>{
+  const code=$('wtpl').textContent.replace('__CODE__',bkCode);
+  try{await navigator.clipboard.writeText(code);toast('Widget copied. Paste it in Scriptable.')}catch(e){toast('Couldn\'t copy. Try again.')}
+  backupNow();
 };
 bkStatus();backupSoon();
 
