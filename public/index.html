@@ -488,7 +488,7 @@ const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e
 const put=it=>{saveLocal();if(col)col.doc(it.id).set(it).catch(()=>{})};
 const drop=id=>{saveLocal();if(col)col.doc(id).delete().catch(()=>{})};
 const byDue=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||b.created-a.created;
-const sorted=k=>{const l=items.filter(i=>i.kind===k);return k==='note'?l.sort((a,b)=>(b.updated||b.created)-(a.updated||a.created)):l.filter(i=>!i.done).sort(byDue).concat(l.filter(i=>i.done).sort((a,b)=>b.updated-a.updated))};
+const sorted=k=>{const l=items.filter(i=>i.kind===k);return k==='note'?l.sort((a,b)=>(b.updated||b.created)-(a.updated||a.created)):l.filter(i=>!i.done).sort((a,b)=>(b.created||0)-(a.created||0)).concat(l.filter(i=>i.done).sort((a,b)=>b.updated-a.updated))};
 
 function row(it){
   const late=it.due&&!it.done&&parse(it.due)<new Date();
