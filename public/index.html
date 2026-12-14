@@ -23,10 +23,10 @@
    LAYOUT: one column max 600px, header, chips, cards, fixed bottom menu */
 :root{color-scheme:light only;--bg:#f2f2f7;--card:#fff;--ink:#0b0b0c;--mute:#7c7c84;--line:#e6e6eb;--soft:#ececf1;--or:#f05a28;--amT:#fdecd2;--am:#b87100;--rdT:#fde3e3;--rd:#d92f23;--gn:#1e9e5c;--onInk:#fff;--glass:rgba(255,255,255,.92);--pop:#fff;--ring:#c7c7cc;--swOff:#e2e2e7}
 html[data-mode=dark]{color-scheme:dark;--bg:#000;--card:#1c1c1e;--ink:#f5f5f7;--mute:#98989f;--line:#2c2c2e;--soft:#2c2c2e;--amT:#3a2c14;--am:#f0b54a;--rdT:#3b1a1a;--rd:#ff6b5e;--gn:#30d158;--onInk:#000;--glass:rgba(28,28,30,.9);--pop:#2c2c2e;--ring:#48484a;--swOff:#39393d}
-html[data-mode=dayli]{color-scheme:light;--bg:#f4f1fb;--card:rgba(255,255,255,.94);--ink:#15112c;--mute:#6c6688;--line:#ebe7f5;--soft:#eee9f8;--onInk:#fff;--glass:rgba(255,255,255,.6);--pop:#fff;--ring:#c9c2de;--swOff:#ddd7ee;background:#e2346e}
+html[data-mode=dayli]{color-scheme:light;--bg:#f4f1fb;--card:rgba(255,255,255,.94);--ink:#15112c;--mute:#6c6688;--line:#ebe7f5;--soft:#eee9f8;--onInk:#fff;--glass:rgba(255,255,255,.6);--pop:#fff;--ring:#c9c2de;--swOff:#ddd7ee;background:#d8357a}
 html[data-mode=dayli] body{background:transparent}
-html[data-mode=dayli] body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#e2346e 0%,#963aaa 34%,#3b30e6 66%,#2e8ceb 100%)}
-html[data-mode=dayli] .scrim{background:linear-gradient(180deg,#e2346e 0%,#963aaa 34%,#3b30e6 66%,#2e8ceb 100%)}
+html[data-mode=dayli] body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#d8357a 0,rgba(216,53,122,0) 18%),radial-gradient(140% 75% at 0% 10%,#e8376a 0%,rgba(214,60,140,.6) 38%,rgba(150,60,190,0) 72%),radial-gradient(90% 55% at 100% 0%,#7a62d8 0%,rgba(122,98,216,0) 70%),radial-gradient(85% 60% at 100% 100%,#4a9cf2 0%,rgba(74,156,242,0) 70%),radial-gradient(100% 70% at 0% 100%,#1a2cff 0%,rgba(26,44,255,0) 70%),#2b2fe6}
+html[data-mode=dayli] .scrim{background:linear-gradient(180deg,#d8357a 0,rgba(216,53,122,0) 18%),radial-gradient(140% 75% at 0% 10%,#e8376a 0%,rgba(214,60,140,.6) 38%,rgba(150,60,190,0) 72%),radial-gradient(90% 55% at 100% 0%,#7a62d8 0%,rgba(122,98,216,0) 70%),radial-gradient(85% 60% at 100% 100%,#4a9cf2 0%,rgba(74,156,242,0) 70%),radial-gradient(100% 70% at 0% 100%,#1a2cff 0%,rgba(26,44,255,0) 70%),#2b2fe6}
 html[data-mode=dayli] .top h1,html[data-mode=dayli] .sheet h2{color:#fff}
 html[data-mode=dayli] .top p{color:rgba(255,255,255,.82)}
 html[data-mode=dayli] .logo{background:#fff}
@@ -540,7 +540,7 @@ function render(){
 function applyMode(t){
   document.documentElement.dataset.mode=t;
   document.querySelectorAll('#themes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===t));
-  const m=document.querySelector('meta[name=theme-color]');if(m)m.content={light:'#f2f2f7',dark:'#000000',dayli:'#e2346e'}[t];
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content={light:'#f2f2f7',dark:'#000000',dayli:'#d8357a'}[t];
   const c=document.querySelector('meta[name=color-scheme]');if(c)c.content=t==='dark'?'dark':'light only';
 }
 let themeMode=['dark','dayli'].includes(document.documentElement.dataset.mode)?document.documentElement.dataset.mode:'light';applyMode(themeMode);
