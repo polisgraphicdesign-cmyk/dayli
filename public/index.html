@@ -161,11 +161,13 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
   .bk .box button{border:0;border-radius:14px;background:var(--ink);color:var(--onInk);font-weight:800;padding:0 16px;min-height:48px}
   </style>
   <div class="bk">
-    <div class="hd"><b>Cloud backup</b><small id="bkStat">Saving to your Cloudflare…</small></div>
+    <button type="button" class="row" id="bkToggle" aria-expanded="false" style="border-top:0">Cloud backup<span style="color:var(--mute)" id="bkArrow">›</span></button>
+    <div id="bkMore" hidden>
+    <div class="hd" style="padding-top:4px"><small id="bkStat">Saving to your Cloudflare…</small></div>
     <button type="button" class="row" id="bkCopy">Backup code<code id="bkCode"></code></button>
-    <button type="button" class="row" id="wCopy">Copy home screen widget<span style="color:var(--mute)">›</span></button>
     <button type="button" class="row" id="bkOpen">Restore from a backup code<span style="color:var(--mute)">›</span></button>
     <div class="box" id="bkBox" hidden><input id="bkIn" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="19" aria-label="Backup code"><button type="button" id="bkGo">Restore</button></div>
+    </div>
   </div>
   <p class="help"><b>Alerts.</b> With Notifications on, you get your full Dayli list every morning at 8:00, even when Dayli is closed. Dates are just for your info, so they don't send alerts.</p>
 </section>
@@ -361,106 +363,6 @@ html[data-mode=dark] .npill{background:rgba(255,255,255,.14)}
 .cbox .cyes{background:var(--rd);color:#fff}
 </style>
 <div class="cfm" id="cfm" hidden><div class="cbox" role="alertdialog" aria-modal="true" aria-labelledby="cT" aria-describedby="cM"><h2 id="cT"></h2><p id="cM"></p><div class="two"><button type="button" class="cno" id="cNo">Cancel</button><button type="button" class="cyes" id="cYes">Delete</button></div></div></div>
-<script type="text/plain" id="wtpl">// Dayli widget for Scriptable (scriptable.app)
-// Shows today's reminders, then overdue and upcoming ones, from your Dayli cloud backup.
-const CODE = "__CODE__";
-const SITE = "https://dayli.polisgraphicdesign.workers.dev";
-
-const TAG = { reminder: "#f05a28", note: "#8b5cf6", payment: "#22a35a", appointment: "#2b7de9", call: "#0f9d9a", shopping: "#e0457b" };
-const ink = Color.dynamic(new Color("#0b0b0c"), new Color("#f5f5f7"));
-const mute = Color.dynamic(new Color("#7c7c84"), new Color("#98989f"));
-const red = Color.dynamic(new Color("#d92f23"), new Color("#ff6b5e"));
-const pad = n => String(n).padStart(2, "0");
-
-async function loadItems() {
-  const r = new Request(SITE + "/api/restore");
-  r.method = "POST";
-  r.headers = { "content-type": "application/json" };
-  r.body = JSON.stringify({ code: CODE });
-  r.timeoutInterval = 15;
-  const j = await r.loadJSON();
-  if (!j || !j.ok) throw new Error(j && j.error ? j.error : "No backup found");
-  const items = (j.data && j.data.items) || [];
-  Keychain.set("dayli-cache", JSON.stringify(items));
-  return items;
-}
-
-let items = [], offline = false;
-try { items = await loadItems(); }
-catch (e) {
-  offline = true;
-  if (Keychain.contains("dayli-cache")) items = JSON.parse(Keychain.get("dayli-cache"));
-}
-
-const now = new Date();
-const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-const nowIso = `${today}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
-const open = items.filter(i => i && i.kind === "rem" && !i.done && i.due).sort((a, b) => a.due.localeCompare(b.due));
-const todays = open.filter(i => i.due.slice(0, 10) === today);
-const overdue = open.filter(i => i.due.slice(0, 10) < today);
-const later = open.filter(i => i.due.slice(0, 10) > today);
-
-const fam = config.widgetFamily || "medium";
-const max = fam === "small" ? 3 : fam === "large" ? 9 : 4;
-
-const w = new ListWidget();
-w.backgroundColor = Color.dynamic(new Color("#ffffff"), new Color("#1c1c1e"));
-w.setPadding(14, 16, 14, 16);
-w.url = SITE;
-w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
-
-const head = w.addStack();
-head.centerAlignContent();
-const t = head.addText("Today");
-t.font = Font.heavySystemFont(fam === "small" ? 16 : 18);
-t.textColor = ink;
-head.addSpacer();
-const c = head.addText(String(todays.length));
-c.font = Font.heavySystemFont(fam === "small" ? 16 : 18);
-c.textColor = new Color("#f05a28");
-w.addSpacer(8);
-
-function row(it, label, late) {
-  const s = w.addStack();
-  s.centerAlignContent();
-  s.spacing = 6;
-  const dot = s.addText("●");
-  dot.font = Font.systemFont(8);
-  dot.textColor = new Color(TAG[it.tag] || TAG.reminder);
-  if (fam !== "small") {
-    const tm = s.addText(label);
-    tm.font = Font.semiboldMonospacedSystemFont(12);
-    tm.textColor = late ? red : mute;
-  }
-  const tx = s.addText(it.text || "");
-  tx.font = Font.semiboldSystemFont(fam === "small" ? 12 : 14);
-  tx.textColor = ink;
-  tx.lineLimit = 1;
-  w.addSpacer(4);
-}
-
-const short = d => `${+d.slice(8, 10)}/${+d.slice(5, 7)}`;
-let shown = 0;
-for (const it of todays) { if (shown >= max) break; row(it, it.due.slice(11, 16), it.due <= nowIso); shown++; }
-for (const it of overdue) { if (shown >= max) break; row(it, short(it.due), true); shown++; }
-if (!todays.length && !overdue.length) {
-  const n = w.addText("Nothing due today");
-  n.font = Font.semiboldSystemFont(14);
-  n.textColor = mute;
-  w.addSpacer(6);
-}
-for (const it of later) { if (shown >= max) break; row(it, short(it.due), false); shown++; }
-
-const left = open.length - shown;
-w.addSpacer();
-const f = w.addText(offline ? "Offline · last saved list" : left > 0 ? `+${left} more in Dayli` : "Dayli");
-f.font = Font.mediumSystemFont(11);
-f.textColor = mute;
-
-if (config.runsInWidget) Script.setWidget(w);
-else await w.presentMedium();
-Script.complete();
-</script>
 <style>
 .pk{position:fixed;inset:0;z-index:11;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;padding:12px 12px max(12px,env(safe-area-inset-bottom))}
 .pkbox{width:100%;max-width:380px;background:var(--pop);border-radius:26px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
@@ -820,9 +722,11 @@ function showBdSel(){$('bdDateBtn').textContent=bdSel?bdLabel(bdSel):'Pick day';
 function openBdForm(b){bdEdit=b?b.id:null;bdSel=b?{d:b.d,m:b.m}:null;$('bdName').value=b?b.name:'';showBdSel();$('bdForm').hidden=false;$('bdAdd').hidden=true;$('bdSave').textContent=b?'Save':'Add';$('bdName').focus()}
 function closeBdForm(){$('bdForm').hidden=true;$('bdAdd').hidden=false;bdEdit=null;bdSel=null}
 function renderBday(){
-  const list=[...bdays].sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'}));
-  if(!list.length){$('bdOut').innerHTML='<div class="card"><div class="empty"><b>No birthdays yet</b>Add one and Dayli reminds you every year on the day.</div></div>';return}
-  $('bdOut').innerHTML=`<div class="card"><div class="ghd"><h2>A to Z<span>${list.length}</span></h2></div><ul class="list">${list.map(b=>{const n=bdIn(b);return `<li class="it bdi" data-bid="${esc(b.id)}"><span class="av" aria-hidden="true">${esc((b.name.trim()[0]||'?').toUpperCase())}</span><button class="main" data-b="edit" aria-label="Edit ${esc(b.name)}"><strong>${esc(b.name)}</strong><small class="dinfo ${n<=7?'bdsoon':''}">${esc(bdLabel(b))}${n===0?' · Today':n===1?' · Tomorrow':n<=7?' · in '+n+' days':''}</small></button><span class="acts"><button class="ic rd" data-b="del" aria-label="Delete">${I.del}</button></span></li>`}).join('')}</ul></div>`;
+  if(!bdays.length){$('bdOut').innerHTML='<div class="card"><div class="empty"><b>No birthdays yet</b>Add one and Dayli reminds you every year on the day.</div></div>';return}
+  const groups=new Map();
+  bdays.forEach(b=>{const k=b.m*100+b.d;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(b)});
+  const sorted=[...groups.values()].map(list=>({list:list.sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'})),n:bdIn(list[0])})).sort((a,b)=>a.n-b.n);
+  $('bdOut').innerHTML=sorted.map(({list,n})=>`<div class="card"><div class="ghd"><h2>${esc(bdLabel(list[0]))}</h2><span class="${n<=7?'bdsoon':''}" style="color:var(--mute);font-weight:700;font-size:14px">${n===0?'Today':n===1?'Tomorrow':'in '+n+' days'}</span></div><ul class="list">${list.map(b=>`<li class="it bdi" data-bid="${esc(b.id)}"><span class="av" aria-hidden="true">${esc((b.name.trim()[0]||'?').toUpperCase())}</span><button class="main" data-b="edit" aria-label="Edit ${esc(b.name)}"><strong>${esc(b.name)}</strong></button><span class="acts"><button class="ic rd" data-b="del" aria-label="Delete">${I.del}</button></span></li>`).join('')}</ul></div>`).join('');
 }
 $('bdAdd').onclick=()=>openBdForm(null);
 $('bdCancel').onclick=closeBdForm;
@@ -932,11 +836,7 @@ $('bkGo').onclick=async()=>{
     saveArch();saveLocal();render();toast(n?'Restored '+n+' reminder'+(n>1?'s':''):'Backup restored');
   }catch(e){toast('Restore failed. Are you online?')}
 };
-$('wCopy').onclick=async()=>{
-  const code=$('wtpl').textContent.replace('__CODE__',bkCode);
-  try{await navigator.clipboard.writeText(code);toast('Widget copied. Paste it in Scriptable.')}catch(e){toast('Couldn\'t copy. Try again.')}
-  backupNow();
-};
+$('bkToggle').onclick=()=>{const o=$('bkMore').hidden;$('bkMore').hidden=!o;$('bkToggle').setAttribute('aria-expanded',o);$('bkArrow').textContent=o?'⌄':'›'};
 bkStatus();backupSoon();
 
 /* offline support */
