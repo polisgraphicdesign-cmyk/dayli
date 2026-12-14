@@ -83,10 +83,10 @@ export function morning(dev) {
   const todos = open.filter(i => !i.due);
   const later = open.filter(i => i.due && i.due.slice(0, 10) > L.date).sort(byDue);
   const sections = [];
-  if (today.length) sections.push(["Today", today.map(i => `• ${i.kind === "rem" ? i.due.slice(11, 16) + " " : ""}${i.text}`)]);
+  if (today.length) sections.push(["Today", today.map(i => `• ${i.due.length > 10 ? i.due.slice(11, 16) + " " : ""}${i.text}`)]);
   if (overdue.length) sections.push(["Overdue", overdue.map(i => `• ${i.text} (${shortDate(i.due)})`)]);
   if (todos.length) sections.push(["To do", todos.map(i => `• ${i.text}`)]);
-  if (later.length) sections.push(["Coming up", later.map(i => `• ${i.text} (${shortDate(i.due)} ${i.due.slice(11, 16)})`)]);
+  if (later.length) sections.push(["Coming up", later.map(i => `• ${i.text} (${shortDate(i.due)}${i.due.length > 10 ? " " + i.due.slice(11, 16) : ""})`)]);
   // Web push payloads are limited to about 4 KB, so very long lists end with "+N more".
   const lines = [];
   let bytes = 0, left = 0;
@@ -195,7 +195,7 @@ function clean(b) {
     id: String(i.id || "").slice(0, 40),
     kind: i.kind === "todo" ? "todo" : "rem",
     text: String(i.text || "").slice(0, 200),
-    due: typeof i.due === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(i.due) ? i.due.slice(0, 16) : "",
+    due: typeof i.due === "string" && /^\d{4}-\d\d-\d\d(T\d\d:\d\d)?/.test(i.due) ? i.due.slice(0, 16) : "",
     done: !!i.done,
     tag: ["reminder", "note", "payment", "appointment", "call", "shopping"].includes(i.tag) ? i.tag : ""
   }));

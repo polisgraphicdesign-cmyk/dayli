@@ -122,7 +122,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
     <button type="button" id="notif" role="switch" aria-checked="true">Notifications<span class="sw"><i></i></span></button>
     <p class="nstat" id="nStat"></p>
     <button type="button" class="sub" id="morningSw" role="switch" aria-checked="true">Morning summary at 8:00<span class="sw"><i></i></span></button>
-    <button type="button" class="sub" id="remindSw" role="switch" aria-checked="true">Alert for each reminder<span class="sw"><i></i></span></button>
+    <button type="button" class="sub" id="remindSw" role="switch" aria-checked="true" style="display:none">Alert for each reminder<span class="sw"><i></i></span></button>
     <button type="button" id="testPush" hidden>Send a test notification</button>
     <button type="button" id="clearDone">Clear done items<span id="nDone" style="color:var(--mute)"></span></button>
     <button type="button" id="openArch">Deleted reminders<span style="color:var(--mute)"><span id="nArch"></span> ›</span></button>
@@ -144,7 +144,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
     <button type="button" class="row" id="bkOpen">Restore from a backup code<span style="color:var(--mute)">›</span></button>
     <div class="box" id="bkBox" hidden><input id="bkIn" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="19" aria-label="Backup code"><button type="button" id="bkGo">Restore</button></div>
   </div>
-  <p class="help"><b>Alerts.</b> With Notifications on, you get a summary of today every morning at 8:00, and each reminder notifies you when it's due, even when Dayli is closed.</p>
+  <p class="help"><b>Alerts.</b> With Notifications on, you get your full Dayli list every morning at 8:00, even when Dayli is closed. Dates are just for your info, so they don't send alerts.</p>
 </section>
 
 <style>
@@ -237,6 +237,7 @@ html[data-mode=dark] .npill{background:rgba(255,255,255,.14)}
     .tags button[aria-pressed=true]{background:var(--ink);color:var(--onInk)}
     .tg{display:inline-block;font-style:normal;font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;margin-left:8px;vertical-align:2px;line-height:1.4;white-space:nowrap}
 .done .main strong .tg{opacity:.6}
+.main small.dinfo{font-size:13px;color:var(--mute);margin-top:2px;font-weight:500}
     .tg-reminder{background:#fde6dc;color:#c2410c}.tg-note{background:#ece4fb;color:#6d28d9}.tg-payment{background:#dcf5e7;color:#15803d}.tg-appointment{background:#dceafd;color:#1d5fc0}.tg-call{background:#d6f3f2;color:#0b7a78}.tg-shopping{background:#fde0ea;color:#be2f63}
     html[data-mode=dark] .tg-reminder{background:#3b2216;color:#ff9d6c}html[data-mode=dark] .tg-note{background:#2a2140;color:#c4a6ff}html[data-mode=dark] .tg-payment{background:#123222;color:#5ee39a}html[data-mode=dark] .tg-appointment{background:#16263f;color:#7fb2ff}html[data-mode=dark] .tg-call{background:#0f2e2d;color:#5fd6d2}html[data-mode=dark] .tg-shopping{background:#3a1626;color:#ff86b0}
     .dot-reminder{background:#f05a28}.dot-note{background:#8b5cf6}.dot-payment{background:#22a35a}
@@ -280,7 +281,7 @@ html[data-mode=dark] .npill{background:rgba(255,255,255,.14)}
     <div class="ncard">
       <div class="nrow"><span class="nic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><input id="dDate" type="hidden"><button type="button" class="pkbtn" id="dDateBtn" aria-label="Date"></button></div>
       <div class="nrow"><span class="nic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><input id="dTime" type="hidden"><button type="button" class="pkbtn" id="dTimeBtn" aria-label="Time"></button></div>
-      <div class="nrow" style="min-height:40px"><span class="nlab" style="padding:0;font-weight:600">Optional. Add a date or time to get an alert.</span><button type="button" class="nclr" id="dClear">Clear</button></div>
+      <div class="nrow" style="min-height:40px"><span class="nlab" style="padding:0;font-weight:600">Optional. Just so you know when, no alert.</span><button type="button" class="nclr" id="dClear">Clear</button></div>
       <input id="due" type="hidden"><span id="dueRow" hidden><span id="dueLbl"></span></span>
     </div>
     <div class="sb">
@@ -494,10 +495,10 @@ const sorted=k=>{const l=items.filter(i=>i.kind===k);return k==='note'?l.sort((a
 
 function row(it){
   const late=it.due&&!it.done&&parse(it.due)<new Date();
-  const sub=it.kind==='note'?'':it.due?fmt(it.due)+(late&&it.kind==='rem'?' · overdue':''):'';
+  const sub=it.due?dueLabel(it.due):'';
   const av=it.kind==='note'?'':`<button class="ck" data-a="tick" aria-label="${it.done?'Mark not done':'Mark done'}"><span>${it.done?I.ok:''}</span></button>`;
   return `<li class="it${it.done?' done':''}" data-id="${esc(it.id)}">${av}
-   <button class="main" data-a="edit" aria-label="Edit ${esc(it.text)}"><strong>${esc(it.text)}${(()=>{const t=TAGS[it.tag]?it.tag:'reminder';return `<em class="tg tg-${t}">${TAGS[t]}</em>`})()}</strong>${it.kind==='note'&&it.body?`<span>${esc(it.body)}</span>`:''}</button>
+   <button class="main" data-a="edit" aria-label="Edit ${esc(it.text)}"><strong>${esc(it.text)}${(()=>{const t=TAGS[it.tag]?it.tag:'reminder';return `<em class="tg tg-${t}">${TAGS[t]}</em>`})()}</strong>${sub?`<small class="dinfo">${esc(sub)}</small>`:''}${it.kind==='note'&&it.body?`<span>${esc(it.body)}</span>`:''}</button>
    <span class="acts"><button class="ic rd" data-a="del" aria-label="Delete">${I.del}</button></span></li>`;
 }
 
@@ -523,7 +524,7 @@ $('darkSw').onclick=()=>{dark=!dark;try{localStorage.setItem(KEY+'-mode',dark?'d
 let notifOn=true,morningOn=true,remindOn=true;
 try{notifOn=localStorage.getItem(KEY+'-notif')!=='0';morningOn=localStorage.getItem(KEY+'-morning')!=='0';remindOn=localStorage.getItem(KEY+'-remind')!=='0'}catch(e){}
 function subSwitches(){
-  $('morningSw').hidden=$('remindSw').hidden=!notifOn;
+  $('morningSw').hidden=!notifOn;
   $('morningSw').setAttribute('aria-checked',morningOn);$('remindSw').setAttribute('aria-checked',remindOn);
 }
 $('morningSw').onclick=()=>{morningOn=!morningOn;try{localStorage.setItem(KEY+'-morning',morningOn?'1':'0')}catch(e){}subSwitches();notifStatus();syncPush(true);toast(morningOn?'Morning summary on':'Morning summary off')};
@@ -535,7 +536,7 @@ function notifStatus(){
   let t;
   $('testPush').hidden=!(notifOn&&pushSub);
   if(!notifOn)t='Off. You won\'t get the morning summary or reminder notifications.';
-  else if(pushSub)t=morningOn&&remindOn?'On. A summary every morning at 8:00, plus an alert when each reminder is due, even when Dayli is closed.':morningOn?'On. Only the 8:00 morning summary.':remindOn?'On. Only an alert when each reminder is due.':'On, but both kinds are switched off below.';
+  else if(pushSub)t=morningOn?'On. Your full list every morning at 8:00.':'On, but the morning summary is switched off below.';
   else if(canNotify()&&Notification.permission==='granted')t='On. Your iPhone shows a notification when a reminder is due while Dayli is open. For alerts when it\'s closed, add the reminder to Calendar.';
   else if(canNotify()&&Notification.permission==='denied')t='On in Dayli, but blocked by your iPhone. Turn it on in Settings → Notifications → Dayli.';
   else t='On. Reminders pop up with a chime while Dayli is open.'+(canNotify()?'':' To get iPhone notifications, open Dayli from your home screen.');
@@ -567,7 +568,7 @@ async function unsubscribePush(){
 function syncPush(now){
   if(!pushSub||!notifOn)return Promise.resolve();
   clearTimeout(syncT);
-  const go=()=>postJSON('/api/sync',{sub:pushSub.toJSON(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone,hour:8,morning:morningOn,remind:remindOn,items:items.filter(i=>i.kind==='rem').map(({id,kind,text,due,done,tag})=>({id,kind,text,due,done,tag}))}).catch(()=>{});
+  const go=()=>postJSON('/api/sync',{sub:pushSub.toJSON(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone,hour:8,morning:morningOn,remind:false,items:items.filter(i=>i.kind==='rem').map(({id,kind,text,due,done,tag})=>({id,kind,text,due,done,tag}))}).catch(()=>{});
   if(now)return go();
   syncT=setTimeout(go,1500);return Promise.resolve();
 }
@@ -634,7 +635,7 @@ $('f').addEventListener('submit',e=>{
   e.preventDefault();
   const text=$('txt').value.trim();if(!text)return;
   {const d=$('dDate').value,t=$('dTime').value;let v='';
-   if(d&&t)v=d+'T'+t;else if(d)v=d+'T09:00';
+   if(d&&t)v=d+'T'+t;else if(d)v=d;
    else if(t){const n=new Date(),x=new Date();const[h,m]=t.split(':');x.setHours(+h,+m,0,0);if(x<=n)x.setDate(x.getDate()+1);v=toLocal(x)}
    $('due').value=v;}
   const now=Date.now(),due=kind==='note'?'':$('due').value,body=kind==='note'?$('body').value:'';
@@ -740,6 +741,13 @@ $('pkOk').onclick=()=>{if(pkMode==='date'){if(pkSel)$('dDate').value=pkSel}else 
 $('pkClear').onclick=()=>{if(pkMode==='date')$('dDate').value='';else $('dTime').value='';showDT();closePk()};
 $('pk').addEventListener('click',e=>{if(e.target===$('pk'))closePk()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pk').hidden){e.stopImmediatePropagation();closePk()}},true);
+function dueLabel(due){
+  const d=new Date(due.slice(0,10)+'T12:00');if(isNaN(d))return '';
+  const diff=Math.round((sod(d)-sod(new Date()))/864e5);
+  let t=diff===0?'Today':diff===1?'Tomorrow':diff===-1?'Yesterday':d.toLocaleDateString([], {weekday:'short',day:'numeric',month:'short',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'});
+  if(due.length>10){const x=new Date();x.setHours(+due.slice(11,13),+due.slice(14,16),0,0);t+=', '+x.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}
+  return t;
+}
 function remove(it){items=items.filter(i=>i.id!==it.id);lastDeleted=[it];archive([it]);drop(it.id);render();toast('Deleted “'+it.text.slice(0,24)+'”',true)}
 $('undo').onclick=()=>{if(lastDeleted){const ids=new Set(lastDeleted.map(i=>i.id));arch=arch.filter(a=>!ids.has(a.id));saveArch();lastDeleted.forEach(i=>{items.push(i);put(i)});lastDeleted=null;render()}$('toast').hidden=true};
 function toast(msg,undo){$('tmsg').textContent=msg;$('undo').hidden=!undo;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,5000)}
@@ -781,7 +789,7 @@ function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAud
 document.addEventListener('pointerdown',unlockAudio,{once:true});
 function chime(){try{if(!actx)return;const t=actx.currentTime;[880,1175,1568].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.18);g.gain.linearRampToValueAtTime(.25,t+i*.18+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.18+.5);o.connect(g).connect(actx.destination);o.start(t+i*.18);o.stop(t+i*.18+.55)})}catch(e){}}
 function check(){
-  if(ringing||!notifOn||!remindOn)return;const now=new Date();
+  return;const now=new Date();
   const it=items.find(i=>i.kind==='rem'&&!i.done&&!i.fired&&i.due&&parse(i.due)<=now);
   if(!it)return;
   ringing=it;$('atxt').textContent=it.text;$('awhen').textContent='Due '+fmt(it.due);$('alarm').hidden=false;chime();sysNotify(it);
