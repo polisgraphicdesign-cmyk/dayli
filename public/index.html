@@ -224,6 +224,7 @@ html[data-mode=dark] .npill{background:rgba(255,255,255,.14)}
 
 .nb{position:relative;height:56px;border:0;background:none;color:var(--mute);display:grid;place-items:center;border-radius:28px;transition:color .2s}
 .nb svg{width:28px;height:28px}
+.nbdot{position:absolute;top:11px;left:calc(50% + 8px);width:11px;height:11px;border-radius:50%;background:#e0457b;box-shadow:0 0 0 2px var(--card)}
 .nb[aria-current=page]{color:var(--ink)}
 
 </style>
@@ -231,7 +232,7 @@ html[data-mode=dark] .npill{background:rgba(255,255,255,.14)}
   <span class="npill" id="npill" aria-hidden="true"></span>
   <button class="nb" data-v="over" aria-label="Overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2.2"/></svg></button>
   <button class="nb" id="plus" aria-label="Add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></svg></button>
-  <button class="nb" data-v="bday" aria-label="Birthdays"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21h16M5 21v-6.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2V21"/><path d="M5 16.5c1.2 0 1.7-1 2.3-1s1.1 1 2.3 1 1.7-1 2.4-1 1.1 1 2.3 1 1.7-1 2.4-1 1.1 1 2.3 1"/><path d="M8 12.5V10M12 12.5V10M16 12.5V10"/><path d="M8 7.2c-.7-.5-.7-1.6 0-2.7.7 1.1.7 2.2 0 2.7zM12 7.2c-.7-.5-.7-1.6 0-2.7.7 1.1.7 2.2 0 2.7zM16 7.2c-.7-.5-.7-1.6 0-2.7.7 1.1.7 2.2 0 2.7z"/></svg></button>
+  <button class="nb" data-v="bday" aria-label="Birthdays"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21h16M5 21v-6.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2V21"/><path d="M5 16.5c1.2 0 1.7-1 2.3-1s1.1 1 2.3 1 1.7-1 2.4-1 1.1 1 2.3 1 1.7-1 2.4-1 1.1 1 2.3 1"/><path d="M8 12.5V10M12 12.5V10M16 12.5V10"/><path d="M8 7.2c-.7-.5-.7-1.6 0-2.7.7 1.1.7 2.2 0 2.7zM12 7.2c-.7-.5-.7-1.6 0-2.7.7 1.1.7 2.2 0 2.7zM16 7.2c-.7-.5-.7-1.6 0-2.7.7 1.1.7 2.2 0 2.7z"/></svg><span class="nbdot" id="bdDot" hidden></span></button>
   <button class="nb" data-v="prof" aria-label="Profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5"/></svg></button>
 </nav>
 
@@ -465,6 +466,7 @@ function row(it){
    <span class="acts"><button class="ic rd" data-a="del" aria-label="Delete">${I.del}</button></span></li>`;
 }
 
+function bdToday(){let list=[];try{const t=new Date(),y=t.getFullYear(),m=t.getMonth(),d=t.getDate(),leap=(y%4===0&&y%100!==0)||y%400===0;list=(typeof bdays!=='undefined'?bdays:[]).filter(b=>b.m===m&&(b.d===d||(!leap&&m===1&&d===28&&b.d===29)))}catch(e){}return list}
 function bdayToday(){
   let list=[];try{const t=new Date(),y=t.getFullYear(),m=t.getMonth(),d=t.getDate(),leap=(y%4===0&&y%100!==0)||y%400===0;
     list=(typeof bdays!=='undefined'?bdays:[]).filter(b=>b.m===m&&(b.d===d||(!leap&&m===1&&d===28&&b.d===29))).sort((a,b)=>a.name.localeCompare(b.name))}catch(e){list=[]}
@@ -473,6 +475,7 @@ function bdayToday(){
 }
 function render(){
   movePill();
+  $('bdDot').hidden=!bdToday().length;
   $('vOver').hidden=view!=='over';$('logo').hidden=view!=='over';if(view==='over')$('brandrow').appendChild($('sub'));else $('top').appendChild($('sub'));$('vProf').hidden=view!=='prof';$('vBday').hidden=view!=='bday';$('vArch').hidden=view!=='arch';
   $('title').textContent=view==='over'?'Dayli':view==='arch'?'Deleted':view==='bday'?'Birthdays':'Profile';
   $('sub').textContent=new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'});
