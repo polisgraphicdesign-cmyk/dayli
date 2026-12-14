@@ -433,6 +433,14 @@ Script.complete();
 .pkh button,.pkm button{min-height:42px;border:0;border-radius:12px;background:var(--bg);font-size:16px;font-weight:700;color:var(--ink)}
 .pkh button.sel,.pkm button.sel{background:var(--ink);color:var(--onInk)}
 .pkbig{text-align:center;font-size:40px;font-weight:800;letter-spacing:-.02em;color:var(--or);margin:4px 0 2px}
+.whl{position:relative;display:flex;justify-content:center;align-items:center;gap:4px;height:220px;margin:6px 0 2px}
+.wband{position:absolute;left:6px;right:6px;top:88px;height:44px;border-radius:12px;background:rgba(120,120,128,.16);pointer-events:none}
+.wcol{position:relative;z-index:1;width:90px;height:220px;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent);mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent)}
+.wcol::-webkit-scrollbar{display:none}
+.wcol .wi{height:44px;line-height:44px;text-align:center;font-size:24px;font-weight:500;color:var(--mute);scroll-snap-align:center;cursor:pointer;font-variant-numeric:tabular-nums}
+.wcol .wi.on{color:var(--ink);font-weight:700;font-size:26px}
+.wcol .wsp{height:88px}
+.wsep{position:relative;z-index:1;font-size:26px;font-weight:700;color:var(--ink)}
 .pkft{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
 .pkft button{min-height:50px;border:0;border-radius:14px;font-weight:800;font-size:16px}
 .pkft .pkc{background:rgba(120,120,128,.18);color:var(--ink)}.pkft .pko{background:var(--ink);color:var(--onInk)}
@@ -444,9 +452,7 @@ Script.complete();
     <div class="pkgrid" id="pkDays"></div>
   </div>
   <div id="pkTime">
-    <div class="pkbig" id="pkNow">09:00</div>
-    <div class="pklab">Hour</div><div class="pkh" id="pkHours"></div>
-    <div class="pklab">Minute</div><div class="pkm" id="pkMins"></div>
+    <div class="whl"><div class="wband"></div><div class="wcol" id="pkHours" aria-label="Hour"></div><span class="wsep">:</span><div class="wcol" id="pkMins" aria-label="Minute"></div></div>
   </div>
   <div class="pkft"><button type="button" class="pkc" id="pkClear">Clear</button><button type="button" class="pko" id="pkOk">Done</button></div>
 </div></div>
@@ -721,16 +727,23 @@ function renderCal(){
   for(let d=1;d<=n;d++){const v=`${pkY}-${pad(pkM+1)}-${pad(d)}`;h+=`<button type="button" data-d="${v}" class="${v===pkSel?'sel':''} ${v===today?'td':''} ${v<today?'old':''}">${d}</button>`}
   $('pkDays').innerHTML=h;
 }
-function renderTime(){
-  $('pkNow').textContent=pad(pkH)+':'+pad(pkMin);
-  $('pkHours').innerHTML=Array.from({length:24},(_,h)=>`<button type="button" data-h="${h}" class="${h===pkH?'sel':''}">${pad(h)}</button>`).join('');
-  $('pkMins').innerHTML=Array.from({length:12},(_,i)=>i*5).map(m=>`<button type="button" data-m="${m}" class="${m===pkMin?'sel':''}">${pad(m)}</button>`).join('');
+const WH=44;
+function buildWheel(el,n){el.innerHTML='<div class="wsp"></div>'+Array.from({length:n},(_,i)=>`<div class="wi" data-i="${i}">${pad(i)}</div>`).join('')+'<div class="wsp"></div>'}
+function markWheel(el,i){el.querySelectorAll('.wi').forEach(d=>d.classList.toggle('on',+d.dataset.i===i))}
+function wheelSetup(el,n,set){
+  buildWheel(el,n);
+  el.addEventListener('scroll',()=>{const i=Math.max(0,Math.min(n-1,Math.round(el.scrollTop/WH)));set(i);markWheel(el,i)},{passive:true});
+  el.addEventListener('click',e=>{const d=e.target.closest('.wi');if(d)el.scrollTo({top:+d.dataset.i*WH,behavior:'smooth'})});
 }
+wheelSetup($('pkHours'),24,i=>{pkH=i});
+wheelSetup($('pkMins'),60,i=>{pkMin=i});
+function renderTime(){$('pkHours').scrollTop=pkH*WH;$('pkMins').scrollTop=pkMin*WH;markWheel($('pkHours'),pkH);markWheel($('pkMins'),pkMin)}
 function openPk(mode){
   pkMode=mode;$('pkDate').hidden=mode!=='date';$('pkTime').hidden=mode!=='time';
   if(mode==='date'){pkSel=$('dDate').value;const b=pkSel?new Date(pkSel+'T12:00'):new Date();pkY=b.getFullYear();pkM=b.getMonth();renderCal()}
-  else{const t=$('dTime').value;if(t){pkH=+t.slice(0,2);pkMin=+t.slice(3,5)}else{const n=new Date();pkH=n.getHours();pkMin=Math.min(55,Math.ceil(n.getMinutes()/5)*5)}renderTime()}
+  else{const t=$('dTime').value;if(t){pkH=+t.slice(0,2);pkMin=+t.slice(3,5)}else{const n=new Date();pkH=n.getHours();pkMin=n.getMinutes()}}
   $('pk').hidden=false;
+  if(mode==='time'){const h=pkH,m=pkMin;requestAnimationFrame(()=>{pkH=h;pkMin=m;renderTime()})}
 }
 const closePk=()=>{$('pk').hidden=true};
 $('dDateBtn').onclick=()=>openPk('date');
@@ -738,8 +751,6 @@ $('dTimeBtn').onclick=()=>openPk('time');
 $('pkPrev').onclick=()=>{pkM--;if(pkM<0){pkM=11;pkY--}renderCal()};
 $('pkNext').onclick=()=>{pkM++;if(pkM>11){pkM=0;pkY++}renderCal()};
 $('pkDays').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){pkSel=b.dataset.d;renderCal()}});
-$('pkHours').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b){pkH=+b.dataset.h;renderTime()}});
-$('pkMins').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){pkMin=+b.dataset.m;renderTime()}});
 $('pkOk').onclick=()=>{if(pkMode==='date'){if(pkSel)$('dDate').value=pkSel}else $('dTime').value=pad(pkH)+':'+pad(pkMin);showDT();closePk()};
 $('pkClear').onclick=()=>{if(pkMode==='date')$('dDate').value='';else $('dTime').value='';showDT();closePk()};
 $('pk').addEventListener('click',e=>{if(e.target===$('pk'))closePk()});
