@@ -112,6 +112,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .bdtoday.has .bdg{background:#e0457b;color:#fff}
 .bdtoday .bdt{display:block;min-width:0}.bdtoday b{display:block;font-size:16px}.bdtoday .bdt span{display:block;color:var(--mute);font-size:15px;font-weight:600;overflow-wrap:anywhere}
 .bdtoday.has .bdt span{color:var(--ink)}
+.bdtoday .bdn{display:block;font-style:normal;line-height:1.4}
 .none{color:var(--mute);padding:6px 18px 18px;margin:0}
 .empty{text-align:center;color:var(--mute);padding:44px 20px}
 .empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
@@ -468,7 +469,7 @@ function bdayToday(){
   let list=[];try{const t=new Date(),y=t.getFullYear(),m=t.getMonth(),d=t.getDate(),leap=(y%4===0&&y%100!==0)||y%400===0;
     list=(typeof bdays!=='undefined'?bdays:[]).filter(b=>b.m===m&&(b.d===d||(!leap&&m===1&&d===28&&b.d===29))).sort((a,b)=>a.name.localeCompare(b.name))}catch(e){list=[]}
   const GIFT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="9" width="17" height="11.5" rx="2.5"/><path d="M2.5 9h19v-1a1 1 0 0 0-1-1h-17a1 1 0 0 0-1 1zM12 7v13.5"/><path d="M12 7c-2.5 0-4.5-1-4.5-2.6S9.5 2.5 12 7zM12 7c2.5 0 4.5-1 4.5-2.6S14.5 2.5 12 7z"/></svg>';
-  return `<button type="button" class="card bdtoday${list.length?' has':''}" data-go="bday"><span class="bdg">${GIFT}</span><span class="bdt"><b>${list.length?(list.length===1?'Birthday today':'Birthdays today'):'Birthdays'}</b><span>${list.length?list.map(b=>esc(b.name)).join(', '):'There is no birthday today'}</span></span></button>`;
+  return `<button type="button" class="card bdtoday${list.length?' has':''}" data-go="bday"><span class="bdg">${GIFT}</span><span class="bdt"><b>${list.length?(list.length===1?'Birthday today':'Birthdays today'):'Birthdays'}</b><span>${list.length?list.map(b=>'<i class="bdn">'+esc(b.name)+'</i>').join(''):'There is no birthday today'}</span></span></button>`;
 }
 function render(){
   movePill();
