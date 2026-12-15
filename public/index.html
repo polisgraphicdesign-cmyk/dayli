@@ -175,7 +175,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
     <button type="button" class="row" id="bkCopy">Backup code<code id="bkCode"></code></button>
     <button type="button" class="row" id="bkOpen">Restore from a backup code<span style="color:var(--mute)">›</span></button>
     <button type="button" class="row" id="rcOpen">Recover with Cloudflare key<span style="color:var(--mute)">›</span></button>
-    <div class="box" id="rcBox" hidden><input id="rcIn" type="password" placeholder="Your recovery key" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Recovery key"><button type="button" id="rcGo">Recover</button></div>
+    <div class="box" id="rcBox" hidden><input id="rcIn" type="text" placeholder="Your recovery key" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Recovery key" style="text-transform:none;font-family:inherit;letter-spacing:0"><button type="button" id="rcGo">Recover</button></div>
     <div class="box" id="bkBox" hidden><input id="bkIn" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="19" aria-label="Backup code"><button type="button" id="bkGo">Restore</button></div>
     </div>
   </div>

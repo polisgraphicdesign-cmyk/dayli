@@ -1,5 +1,5 @@
 // Dayli offline cache. Change VERSION when you update the app so phones pick up the new files.
-const VERSION = 'dayli-v75';
+const VERSION = 'dayli-v76';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/dayli3-180.png', 'icons/dayli3-192.png', 'icons/dayli3-512.png'];
 
 self.addEventListener('install', e => {
