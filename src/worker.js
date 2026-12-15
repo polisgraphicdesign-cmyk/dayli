@@ -141,6 +141,16 @@ export class Store extends DurableObject {
   }
   // Cloud backup: the whole app data, stored under a hash of the phone's private backup code.
   async backupSave(hash, data) { const savedAt = Date.now(); await this.ctx.storage.put("bk:" + hash, { data, savedAt }); return savedAt; }
+  // Newest backup that has content: for a phone that lost its backup code. Only reachable with the owner's RECOVERY_KEY secret.
+  async recoverLatest() {
+    const all = await this.ctx.storage.list({ prefix: "bk:" });
+    let best = null;
+    for (const [, v] of all) {
+      const d = v && v.data || {};
+      if (((d.items || []).length + (d.bdays || []).length) > 0 && (!best || v.savedAt > best.savedAt)) best = v;
+    }
+    return best;
+  }
   async backupGet(hash) { return (await this.ctx.storage.get("bk:" + hash)) || null; }
 
   async remove(endpoint) { await this.ctx.storage.delete("dev:" + await idOf(endpoint)); return true; }
@@ -232,6 +242,13 @@ export default {
       if (req.method !== "POST") return json({ error: "Use POST" }, 405);
       if ((+req.headers.get("content-length") || 0) > 1000000) return json({ error: "Too big" }, 413);
       const raw = await req.json();
+      if (url.pathname === "/api/recover") {
+        const key = String(raw && raw.key || "");
+        if (!env.RECOVERY_KEY || env.RECOVERY_KEY.length < 12) return json({ error: "Recovery is not set up" }, 403);
+        if (key.length !== env.RECOVERY_KEY.length || key !== env.RECOVERY_KEY) return json({ error: "Wrong key" }, 403);
+        const bk = await store.recoverLatest();
+        return bk ? json({ ok: true, ...bk }) : json({ error: "Nothing to recover" }, 404);
+      }
       if (url.pathname === "/api/backup" || url.pathname === "/api/restore") {
         const code = String(raw && raw.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
         if (!/^[A-Z2-9]{16}$/.test(code)) return json({ error: "Bad code" }, 400);

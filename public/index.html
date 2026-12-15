@@ -174,6 +174,8 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
     <div class="hd" style="padding-top:4px"><small id="bkStat">Saving to your Cloudflare…</small></div>
     <button type="button" class="row" id="bkCopy">Backup code<code id="bkCode"></code></button>
     <button type="button" class="row" id="bkOpen">Restore from a backup code<span style="color:var(--mute)">›</span></button>
+    <button type="button" class="row" id="rcOpen">Recover with Cloudflare key<span style="color:var(--mute)">›</span></button>
+    <div class="box" id="rcBox" hidden><input id="rcIn" type="password" placeholder="Your recovery key" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Recovery key"><button type="button" id="rcGo">Recover</button></div>
     <div class="box" id="bkBox" hidden><input id="bkIn" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="19" aria-label="Backup code"><button type="button" id="bkGo">Restore</button></div>
     </div>
   </div>
@@ -860,6 +862,22 @@ $('bkGo').onclick=async()=>{
   }catch(e){toast('Restore failed. Are you online?')}
 };
 $('bkToggle').onclick=()=>{const o=$('bkMore').hidden;$('bkMore').hidden=!o;$('bkToggle').setAttribute('aria-expanded',o);$('bkArrow').textContent=o?'⌄':'›'};
+$('rcOpen').onclick=()=>{$('rcBox').hidden=!$('rcBox').hidden;if(!$('rcBox').hidden)$('rcIn').focus()};
+$('rcGo').onclick=async()=>{
+  const key=$('rcIn').value.trim();if(!key){$('rcIn').focus();return}
+  try{
+    const res=await postJSON('/api/recover',{key});const r=await res.json();
+    if(!r.ok){toast(res.status===403?(r.error||'Wrong key'):'Nothing to recover');return}
+    const d=r.data||{},have=new Set(items.map(i=>i.id)),bh=new Set(bdays.map(b=>b.id)),ah=new Set(arch.map(a=>a.id+'|'+a.deletedAt));let n=0,nb=0;
+    (d.items||[]).forEach(i=>{if(i&&i.id&&!have.has(i.id)){items.push(i);n++}});
+    (d.bdays||[]).forEach(b=>{if(b&&b.id&&!bh.has(b.id)){bdays.push(b);nb++}});
+    (d.arch||[]).forEach(a=>{if(a&&!ah.has(a.id+'|'+a.deletedAt))arch.push(a)});
+    if(!myName&&d.name){myName=d.name;$('nameIn').value=myName;try{localStorage.setItem(KEY+'-name',myName)}catch(e){}}
+    try{localStorage.setItem(KEY+'-bdays',JSON.stringify(bdays))}catch(e){}
+    $('rcIn').value='';$('rcBox').hidden=true;
+    saveArch();saveLocal();render();toast('Recovered '+n+' Daylis and '+nb+' birthdays');
+  }catch(e){toast('Recovery failed. Are you online?')}
+};
 bkStatus();backupSoon();
 
 /* offline support */
