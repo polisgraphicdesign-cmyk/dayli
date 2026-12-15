@@ -741,10 +741,14 @@ function openBdForm(b){bdEdit=b?b.id:null;bdSel=b?{d:b.d,m:b.m}:null;$('bdName')
 function closeBdForm(){$('bdForm').hidden=true;$('bdAdd').hidden=false;bdEdit=null;bdSel=null}
 function renderBday(){
   if(!bdays.length){$('bdOut').innerHTML='<div class="card"><div class="empty"><b>No birthdays yet</b>Add one and Dayli reminds you every year on the day.</div></div>';return}
-  const groups=new Map();
-  bdays.forEach(b=>{const k=b.m*100+b.d;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(b)});
-  const sorted=[...groups.values()].map(list=>({list:list.sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'})),n:bdIn(list[0])})).sort((a,b)=>a.n-b.n);
-  $('bdOut').innerHTML=sorted.map(({list,n})=>`<div class="card"><div class="ghd"><h2>${esc(bdLabel(list[0]))}</h2><span class="${n<=7?'bdsoon':''}" style="color:var(--mute);font-weight:700;font-size:14px">${n===0?'Today':n===1?'Tomorrow':'in '+n+' days'}</span></div><ul class="list">${list.map(b=>`<li class="it bdi" data-bid="${esc(b.id)}"><span class="av" aria-hidden="true">${esc((b.name.trim()[0]||'?').toUpperCase())}</span><button class="main" data-b="edit" aria-label="Edit ${esc(b.name)}"><strong>${esc(b.name)}</strong></button><span class="acts"><button class="ic rd" data-b="del" aria-label="Delete">${I.del}</button></span></li>`).join('')}</ul></div>`).join('');
+  const cur=new Date().getMonth(),byMonth=new Map();
+  bdays.forEach(b=>{if(!byMonth.has(b.m))byMonth.set(b.m,[]);byMonth.get(b.m).push(b)});
+  const months=[...byMonth.keys()].sort((a,b)=>((a-cur+12)%12)-((b-cur+12)%12));
+  $('bdOut').innerHTML=months.map(m=>{
+    const list=byMonth.get(m).sort((a,b)=>a.d-b.d||a.name.localeCompare(b.name,undefined,{sensitivity:'base'}));
+    const mName=new Date(2024,m,1).toLocaleDateString([], {month:'long'});
+    return `<div class="card"><div class="ghd"><h2>${esc(mName)}<span>${list.length}</span></h2></div><ul class="list">${list.map(b=>{const n=bdIn(b);return `<li class="it bdi" data-bid="${esc(b.id)}"><span class="av" aria-hidden="true">${b.d}</span><button class="main" data-b="edit" aria-label="Edit ${esc(b.name)}"><strong>${esc(b.name)}</strong><small class="dinfo ${n<=7?'bdsoon':''}">${esc(bdLabel(b))}${n===0?' · Today':n===1?' · Tomorrow':n<=7?' · in '+n+' days':''}</small></button><span class="acts"><button class="ic rd" data-b="del" aria-label="Delete">${I.del}</button></span></li>`}).join('')}</ul></div>`;
+  }).join('');
 }
 $('bdAdd').onclick=()=>openBdForm(null);
 $('bdCancel').onclick=closeBdForm;
