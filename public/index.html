@@ -754,7 +754,7 @@ function renderBday(){
   $('bdOut').innerHTML=months.map(m=>{
     const list=byMonth.get(m).sort((a,b)=>a.d-b.d||a.name.localeCompare(b.name,undefined,{sensitivity:'base'}));
     const mName=new Date(2024,m,1).toLocaleDateString([], {month:'long'});
-    return `<div class="card"><div class="ghd"><h2>${esc(mName)}<span>${list.length}</span></h2></div><ul class="list">${list.map(b=>{const n=bdIn(b);return `<li class="it bdi" data-bid="${esc(b.id)}"><span class="av" aria-hidden="true">${b.d}</span><button class="main" data-b="edit" aria-label="Edit ${esc(b.name)}"><strong>${esc(b.name)}</strong></button><span class="acts"><button class="ic rd" data-b="del" aria-label="Delete">${I.del}</button></span></li>`}).join('')}</ul></div>`;
+    return `<div class="card"><div class="ghd"><h2>${esc(mName)}<span>(${list.length})</span></h2></div><ul class="list">${list.map(b=>{const n=bdIn(b);return `<li class="it bdi" data-bid="${esc(b.id)}"><span class="av" aria-hidden="true">${b.d}</span><button class="main" data-b="edit" aria-label="Edit ${esc(b.name)}"><strong>${esc(b.name)}</strong></button><span class="acts"><button class="ic rd" data-b="del" aria-label="Delete">${I.del}</button></span></li>`}).join('')}</ul></div>`;
   }).join('');
 }
 $('bdAdd').onclick=()=>openBdForm(null);
