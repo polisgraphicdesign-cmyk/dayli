@@ -466,7 +466,7 @@ const sorted=k=>{const l=items.filter(i=>i.kind===k);return k==='note'?l.sort((a
 function row(it){
   const late=it.due&&!it.done&&parse(it.due)<new Date();
   const sub=it.due?dueLabel(it.due):'';
-  const av=it.kind==='note'?'':`<button class="ck" data-a="tick" aria-label="${it.done?'Mark not done':'Mark done'}"><span>${it.done?I.ok:''}</span></button>`;
+  const av='';const _unusedTick=`<button class="ck" data-a="tick" aria-label="${it.done?'Mark not done':'Mark done'}"><span>${it.done?I.ok:''}</span></button>`;
   return `<li class="it${it.done?' done':''}" data-id="${esc(it.id)}">${av}
    <button class="main" data-a="edit" aria-label="Edit ${esc(it.text)}"><strong>${esc(it.text)}</strong><small class="dinfo">${(()=>{const t=TAGS[it.tag]?it.tag:'reminder';return `<em class="tg tg-${t}">${TAGS[t]}</em>`})()}${esc(sub)}${it.alert&&!it.done?'<span class="abell" aria-label="Alert on">'+I.bell+'</span>':''}</small>${it.kind==='note'&&it.body?`<span>${esc(it.body)}</span>`:''}</button>
    <span class="acts"><button class="ic rd" data-a="del" aria-label="Delete">${I.del}</button></span></li>`;
