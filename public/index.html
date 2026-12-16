@@ -323,6 +323,7 @@ html[data-mode=dark] .npill{background:rgba(255,255,255,.14)}
 .nrow input::-webkit-datetime-edit{justify-content:flex-end}
 .pkbtn{flex:1;border:0;background:var(--bg);border-radius:12px;min-height:42px;padding:0 14px;font-size:16px;font-weight:700;color:var(--or);text-align:right}
 .pkbtn.empty{color:var(--mute);font-weight:600}
+.ntick{width:100%;border:0;background:none;color:var(--ink);font:inherit;font-weight:700;text-align:start;padding:0}.ntick .ntl{flex:1}.tick{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--ring);display:grid;place-items:center}.tick svg{width:16px;height:16px;opacity:0}.ntick[aria-checked=true] .tick{background:var(--or);border-color:var(--or)}.ntick[aria-checked=true] .tick svg{opacity:1}.abell{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-left:5px;color:var(--or)}.abell svg{width:12px;height:12px}
 .nclr{border:0;background:none;color:var(--mute);font-weight:700;font-size:14px;min-height:40px;padding:0 4px}
     </style>
     <div class="ncard" id="tagRow">
@@ -343,7 +344,8 @@ html[data-mode=dark] .npill{background:rgba(255,255,255,.14)}
     <div class="ncard">
       <div class="nrow"><span class="nic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><input id="dDate" type="hidden"><button type="button" class="pkbtn" id="dDateBtn" aria-label="Date"></button></div>
       <div class="nrow"><span class="nic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><input id="dTime" type="hidden"><button type="button" class="pkbtn" id="dTimeBtn" aria-label="Time"></button></div>
-      <div class="nrow" style="min-height:40px"><span class="nlab" style="padding:0;font-weight:600">Optional. Just so you know when, no alert.</span><button type="button" class="nclr" id="dClear">Clear</button></div>
+      <button type="button" class="nrow ntick" id="dAlert" role="checkbox" aria-checked="false"><span class="nic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><span class="ntl">Notify me</span><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+      <div class="nrow" style="min-height:40px"><span class="nlab" style="padding:0;font-weight:600" id="dHint">Optional. Tick Notify me for an alert at that time.</span><button type="button" class="nclr" id="dClear">Clear</button></div>
       <input id="due" type="hidden"><span id="dueRow" hidden><span id="dueLbl"></span></span>
     </div>
     <div class="sb">
@@ -466,7 +468,7 @@ function row(it){
   const sub=it.due?dueLabel(it.due):'';
   const av=it.kind==='note'?'':`<button class="ck" data-a="tick" aria-label="${it.done?'Mark not done':'Mark done'}"><span>${it.done?I.ok:''}</span></button>`;
   return `<li class="it${it.done?' done':''}" data-id="${esc(it.id)}">${av}
-   <button class="main" data-a="edit" aria-label="Edit ${esc(it.text)}"><strong>${esc(it.text)}</strong><small class="dinfo">${(()=>{const t=TAGS[it.tag]?it.tag:'reminder';return `<em class="tg tg-${t}">${TAGS[t]}</em>`})()}${esc(sub)}</small>${it.kind==='note'&&it.body?`<span>${esc(it.body)}</span>`:''}</button>
+   <button class="main" data-a="edit" aria-label="Edit ${esc(it.text)}"><strong>${esc(it.text)}</strong><small class="dinfo">${(()=>{const t=TAGS[it.tag]?it.tag:'reminder';return `<em class="tg tg-${t}">${TAGS[t]}</em>`})()}${esc(sub)}${it.alert&&!it.done?'<span class="abell" aria-label="Alert on">'+I.bell+'</span>':''}</small>${it.kind==='note'&&it.body?`<span>${esc(it.body)}</span>`:''}</button>
    <span class="acts"><button class="ic rd" data-a="del" aria-label="Delete">${I.del}</button></span></li>`;
 }
 
@@ -516,7 +518,7 @@ function notifStatus(){
   $('testPush').hidden=!(notifOn&&pushSub);
   if(!notifOn)t='Off. You won\'t get the morning summary or reminder notifications.';
   else if(pushSub)t=morningOn?'On. Your full list every morning at 8:00.':'On, but the morning summary is switched off below.';
-  else if(canNotify()&&Notification.permission==='granted')t='On. Your iPhone shows a notification when a reminder is due while Dayli is open. For alerts when it\'s closed, add the reminder to Calendar.';
+  else if(canNotify()&&Notification.permission==='granted')t='On. You get the morning summary, birthdays, and an alert for each Dayli with Notify me ticked.';
   else if(canNotify()&&Notification.permission==='denied')t='On in Dayli, but blocked by your iPhone. Turn it on in Settings → Notifications → Dayli.';
   else t='On. Reminders pop up with a chime while Dayli is open.'+(canNotify()?'':' To get iPhone notifications, open Dayli from your home screen.');
   $('nStat').textContent=t;
@@ -547,7 +549,7 @@ async function unsubscribePush(){
 function syncPush(now){
   if(!pushSub||!notifOn)return Promise.resolve();
   clearTimeout(syncT);
-  const go=()=>postJSON('/api/sync',{sub:pushSub.toJSON(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone,hour:8,morning:morningOn,remind:false,bday:bdayOn,bdays:bdays.map(({name,d,m})=>({name,d,m})),items:items.filter(i=>i.kind==='rem').map(({id,kind,text,due,done,tag})=>({id,kind,text,due,done,tag}))}).catch(()=>{});
+  const go=()=>postJSON('/api/sync',{sub:pushSub.toJSON(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone,hour:8,morning:morningOn,remind:true,bday:bdayOn,bdays:bdays.map(({name,d,m})=>({name,d,m})),items:items.filter(i=>i.kind==='rem').map(({id,kind,text,due,done,tag,alert})=>({id,kind,text,due,done,tag,alert:!!alert}))}).catch(()=>{});
   if(now)return go();
   syncT=setTimeout(go,1500);return Promise.resolve();
 }
@@ -583,7 +585,7 @@ function openSheet(it,k){
   $('f').reset();
   if(it){$('txt').value=it.text;$('body').value=it.body||'';$('due').value=it.due||'';$('dDate').value=(it.due||'').slice(0,10);$('dTime').value=(it.due||'').slice(11,16)}
   if(!it){$('dDate').value='';$('dTime').value=''}
-  tagOpen(false);showDT();
+  tagOpen(false);showDT();alertOn=!!(it&&it.alert);showAlert();
   tag=it&&TAGS[it.tag]?it.tag:'reminder';showTags();
   $('sTitle').textContent=it?'Edit Dayli':'New Dayli';
   $('sDel').hidden=!it;
@@ -597,6 +599,8 @@ function sheetMode(){
   $('txt').placeholder='Write your Dayli…';
   if(!editing)$('sTitle').textContent='New Dayli';
 }
+let alertOn=false;const showAlert=()=>$('dAlert').setAttribute('aria-checked',alertOn);
+$('dAlert').onclick=()=>{alertOn=!alertOn;showAlert();if(alertOn&&(!notifOn||!pushSub))toast('Turn on Notifications in Profile to get alerts')};
 const closeSheet=()=>{$('scrim').hidden=true;editing=null;movePill();document.body.style.overflow=''};
 const ddOpen=o=>{$('kindMenu').hidden=!o;$('kindBtn').setAttribute('aria-expanded',o);if(o)($('kindMenu').querySelector('[aria-selected=true]')||$('kindMenu').firstElementChild).focus()};
 $('seg').addEventListener('click',e=>{if(e.target.closest('#kindMenu'))return;e.preventDefault();e.stopPropagation();ddOpen($('kindMenu').hidden)});
@@ -617,9 +621,10 @@ $('f').addEventListener('submit',e=>{
    if(d&&t)v=d+'T'+t;else if(d)v=d;
    else if(t){const n=new Date(),x=new Date();const[h,m]=t.split(':');x.setHours(+h,+m,0,0);if(x<=n)x.setDate(x.getDate()+1);v=toLocal(x)}
    $('due').value=v;}
+  if(alertOn&&!$('due').value){toast('Pick a date or time for the alert');return}
   const now=Date.now(),due=kind==='note'?'':$('due').value,body=kind==='note'?$('body').value:'';
-  if(editing){const it=items.find(i=>i.id===editing);if(it){if(it.due!==due)it.fired=false;Object.assign(it,{text,body,due,tag,updated:now});put(it)}}
-  else{const it={id:uid(),kind,text,body,due,tag,done:false,fired:false,created:now,updated:now};items.push(it);put(it);toast('Added')}
+  if(editing){const it=items.find(i=>i.id===editing);if(it){if(it.due!==due)it.fired=false;Object.assign(it,{text,body,due,tag,alert:alertOn&&!!due,updated:now});put(it)}}
+  else{const it={id:uid(),kind,text,body,due,tag,alert:alertOn&&!!due,done:false,fired:false,created:now,updated:now};items.push(it);put(it);toast('Added')}
   closeSheet();view='over';render();
 });
 $('sDel').onclick=async()=>{const it=items.find(i=>i.id===editing);if(!it)return;if(!await askDelete('Delete reminder?',q(it.text)+' will move to Deleted reminders in Profile.'))return;closeSheet();remove(it)};

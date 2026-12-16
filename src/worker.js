@@ -186,12 +186,13 @@ export class Store extends DurableObject {
         }
         const recent = localParts(dev.tz, Date.now() - 6 * 3600e3).iso;
         for (const it of dev.items) {
-          if (it.kind !== "rem" || it.done || !it.due || it.due > L.iso) continue;
+          const at = it.due && it.due.length === 10 ? it.due + "T09:00" : it.due;
+          if (it.kind !== "rem" || it.done || !at || at > L.iso) continue;
           const key = it.id + "|" + it.due;
           if (dev.sent.includes(key)) continue;
           dev.sent.push(key);
           changed = true;
-          if (it.due >= recent && dev.remind !== false) msgs.push({ title: "Reminder", body: it.text, tag: it.id });
+          if (it.alert && at >= recent && dev.remind !== false) msgs.push({ title: "🔔 " + (TAGNAME[it.tag] || "Dayli") + (it.due.length > 10 ? " · " + it.due.slice(11, 16) : ""), body: it.text, tag: it.id });
         }
         if (!msgs.length) { if (changed) await this.ctx.storage.put(k, dev); continue; }
         dev.sent = dev.sent.slice(-300);
@@ -205,6 +206,8 @@ export class Store extends DurableObject {
     }
   }
 }
+
+const TAGNAME = { reminder: "Reminder", note: "Note", payment: "Payment", appointment: "Appointment", call: "Call", shopping: "Shopping" };
 
 function clean(b) {
   const s = b && b.sub;
@@ -227,6 +230,7 @@ function clean(b) {
     text: String(i.text || "").slice(0, 200),
     due: typeof i.due === "string" && /^\d{4}-\d\d-\d\d(T\d\d:\d\d)?/.test(i.due) ? i.due.slice(0, 16) : "",
     done: !!i.done,
+    alert: !!i.alert,
     tag: ["reminder", "note", "payment", "appointment", "call", "shopping"].includes(i.tag) ? i.tag : ""
   }));
   return out;
