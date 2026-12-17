@@ -81,6 +81,11 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 
 <style>
 .card{background:var(--card);border-radius:24px;overflow:hidden;margin-bottom:14px}
+.calh{display:flex;align-items:center;justify-content:space-between;padding:12px 10px 4px}.calh h2{margin:0;font-size:18px;font-weight:800}.calh button{width:44px;height:44px;border:0;border-radius:50%;background:var(--soft);color:var(--ink);display:grid;place-items:center}.calh button svg{width:18px;height:18px}.calh button:disabled{opacity:.3}
+.calw,.calg{display:grid;grid-template-columns:repeat(7,1fr);padding:0 10px;text-align:center}.calw span{font-size:12px;font-weight:700;color:var(--mute);padding:8px 0 4px}.calg{padding-bottom:6px}
+.cd{position:relative;height:44px;display:grid;place-items:center;font-size:16px;font-weight:600;color:var(--ink)}.cd b{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:inherit}.cd.we{color:var(--mute)}.cd.hol b{background:var(--or);color:#fff;font-weight:800}.cd.tod b{box-shadow:inset 0 0 0 2px var(--ink);font-weight:800}.cd.hol.tod b{box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px var(--card)}.cd.bd:after{content:"";position:absolute;bottom:1px;width:5px;height:5px;border-radius:50%;background:#2b7de9}
+.calk{display:flex;gap:16px;padding:4px 18px 14px;font-size:13px;font-weight:600;color:var(--mute)}.calk span{display:flex;align-items:center;gap:6px}.calk i{width:10px;height:10px;border-radius:50%}.calk .kh{background:var(--or)}.calk .kb{background:#2b7de9}
+.bdi.hol .av{background:var(--or);width:44px;height:44px;font-size:18px}.hol .main{cursor:default}.hol.past{opacity:.5}
 .ghd{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 2px}
 .ghd h2{margin:0;font-size:18px;font-weight:800}
 .ghd h2 span{color:var(--mute);margin-left:4px}
@@ -215,17 +220,21 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
   <div id="archOut"></div>
   <div class="menu" id="archMenu"><button type="button" id="archEmpty" class="warn">Empty deleted reminders</button></div>
 </section>
+<section id="vCal" hidden>
+  <div class="card calc"><div class="calh"><button type="button" id="calPrev" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="calM"></h2><button type="button" id="calNext" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="calw" id="calW"></div><div class="calg" id="calG"></div><div class="calk"><span><i class="kh"></i>Public holiday</span><span><i class="kb"></i>Birthday</span></div></div>
+  <div class="card"><div class="ghd"><h2 id="calLt"></h2></div><ul class="list" id="calL"></ul></div>
+</section>
 </div>
 
 <style>
-.nav{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));width:min(340px,calc(100% - 28px));margin:0 auto;height:68px;padding:6px;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;z-index:5;border-radius:34px;
+.nav{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));width:min(370px,calc(100% - 28px));margin:0 auto;height:68px;padding:6px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;z-index:5;border-radius:34px;
   background:rgba(250,250,252,.62);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),0 10px 30px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.08);
   transform-origin:50% 100%;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
 html[data-mode=dark] .nav{background:rgba(44,44,48,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.5)}
 .nav{border:1px solid #c7c7cc}html[data-mode=dark] .nav{border-color:#48484a}html[data-mode=dayli] .nav{border-color:rgba(255,255,255,.45)}
 .nav.mini{transform:translateY(8px) scale(.8)}
-.npill{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/4);border-radius:28px;background:rgba(120,120,128,.16);transition:transform .32s cubic-bezier(.3,1.25,.5,1);pointer-events:none}
+.npill{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/5);border-radius:28px;background:rgba(120,120,128,.16);transition:transform .32s cubic-bezier(.3,1.25,.5,1);pointer-events:none}
 html[data-mode=dark] .npill{background:rgba(255,255,255,.14)}
 
 .nb{position:relative;height:56px;border:0;background:none;color:var(--mute);display:grid;place-items:center;border-radius:28px;transition:color .2s}
@@ -239,6 +248,7 @@ html[data-mode=dark] .npill{background:rgba(255,255,255,.14)}
   <button class="nb" data-v="over" aria-label="Overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2.2"/></svg></button>
   <button class="nb" id="plus" aria-label="New reminder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button>
   <button class="nb" data-v="bday" aria-label="Birthdays"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M3 7.5h18V11H3z"/><path d="M12 7.5V21"/><path d="M12 7.5C10.5 4 7 3.6 7 5.6c0 1.4 2.5 1.9 5 1.9zM12 7.5c1.5-3.5 5-3.9 5-1.9 0 1.4-2.5 1.9-5 1.9z"/></svg><span class="nbdot" id="bdDot" hidden></span></button>
+  <button class="nb" data-v="cal" aria-label="Calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.6" fill="currentColor" stroke="none"/></svg></button>
   <button class="nb" data-v="prof" aria-label="Profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5"/></svg></button>
 </nav>
 
@@ -430,7 +440,7 @@ html[data-mode=dark] .npill{background:rgba(255,255,255,.14)}
 const $=s=>document.getElementById(s);
 const TAGS={reminder:'Reminder',note:'Note',payment:'Payment',appointment:'Appointment',call:'Call',shopping:'Shopping'};let tag='reminder';
 function movePill(){
-  const pos=$('scrim')&&!$('scrim').hidden?1:(typeof view==='undefined')?0:view==='bday'?2:(view==='prof'||view==='arch')?3:0;
+  const pos=$('scrim')&&!$('scrim').hidden?1:(typeof view==='undefined')?0:view==='bday'?2:view==='cal'?3:(view==='prof'||view==='arch')?4:0;
   $('npill').style.transform='translateX('+pos*100+'%)';
   document.querySelectorAll('#nav .nb').forEach((b,i)=>{if(i===pos)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
 }
@@ -484,12 +494,13 @@ function bdayToday(){
 function render(){
   movePill();
   $('bdDot').hidden=!bdToday().length;
-  $('vOver').hidden=view!=='over';$('logo').hidden=view!=='over';if(view==='over')$('brandrow').appendChild($('sub'));else $('top').appendChild($('sub'));$('vProf').hidden=view!=='prof';$('vBday').hidden=view!=='bday';$('vArch').hidden=view!=='arch';
-  $('title').textContent=view==='over'?'Dayli':view==='arch'?'Deleted':view==='bday'?'Birthdays':'Profile';
+  $('vOver').hidden=view!=='over';$('logo').hidden=view!=='over';if(view==='over')$('brandrow').appendChild($('sub'));else $('top').appendChild($('sub'));$('vProf').hidden=view!=='prof';$('vBday').hidden=view!=='bday';$('vCal').hidden=view!=='cal';$('vArch').hidden=view!=='arch';
+  $('title').textContent=view==='over'?'Dayli':view==='arch'?'Deleted':view==='bday'?'Birthdays':view==='cal'?'Calendar':'Profile';
   $('sub').textContent=new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'});
   if(view==='prof')return renderProfile();
   if(view==='arch')return renderArch();
   if(view==='bday')return renderBday();
+  if(view==='cal')return renderCal();
   const groups=CATS.map(([k,l])=>({k,l,list:sorted(k)}));
   if(!items.some(i=>i.kind==='rem')){$('out').innerHTML=bdayToday()+`<div class="card"><div class="empty"><b>Nothing here yet</b>Tap the bell below to add a reminder.</div></div>`;return}
   const show=groups;
@@ -763,6 +774,28 @@ function renderBday(){
     return `<div class="card"><div class="ghd"><h2>${esc(mName)}<span>(${list.length})</span></h2></div><ul class="list">${list.map(b=>{const n=bdIn(b);return `<li class="it bdi" data-bid="${esc(b.id)}"><span class="av" aria-hidden="true">${b.d}</span><button class="main" data-b="edit" aria-label="Edit ${esc(b.name)}"><strong>${esc(b.name)}</strong></button><span class="acts"><button class="ic rd" data-b="del" aria-label="Delete">${I.del}</button></span></li>`}).join('')}</ul></div>`;
   }).join('');
 }
+/* calendar with Cyprus public holidays (2026 and 2027) */
+const HOLS={'2026-01-01':"New Year's Day",'2026-01-06':'Epiphany','2026-02-23':'Green Monday','2026-03-25':'Greek Independence Day','2026-04-01':'Cyprus National Day','2026-04-10':'Orthodox Good Friday','2026-04-12':'Orthodox Easter Sunday','2026-04-13':'Orthodox Easter Monday','2026-05-01':'Labour Day','2026-06-01':'Kataklysmos (Pentecost Monday)','2026-08-15':'Assumption of Mary','2026-10-01':'Cyprus Independence Day','2026-10-28':'Ochi Day','2026-12-24':'Christmas Eve','2026-12-25':'Christmas Day','2026-12-26':'Boxing Day',
+'2027-01-01':"New Year's Day",'2027-01-06':'Epiphany','2027-03-15':'Green Monday','2027-03-25':'Greek Independence Day','2027-04-01':'Cyprus National Day','2027-04-30':'Orthodox Good Friday','2027-05-01':'Labour Day','2027-05-02':'Orthodox Easter Sunday','2027-05-03':'Orthodox Easter Monday','2027-06-21':'Kataklysmos (Pentecost Monday)','2027-08-15':'Assumption of Mary','2027-10-01':'Cyprus Independence Day','2027-10-28':'Ochi Day','2027-12-24':'Christmas Eve','2027-12-25':'Christmas Day','2027-12-26':'Boxing Day'};
+const CAL_MIN=2026*12,CAL_MAX=2027*12+11;let calYM=null;
+const calKey=(y,m,d)=>y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+function renderCal(){
+  const now=new Date();if(calYM===null)calYM=Math.min(CAL_MAX,Math.max(CAL_MIN,now.getFullYear()*12+now.getMonth()));
+  const y=Math.floor(calYM/12),m=calYM%12,first=new Date(y,m,1),lead=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),today=calKey(now.getFullYear(),now.getMonth(),now.getDate());
+  $('calM').textContent=first.toLocaleDateString([],{month:'long',year:'numeric'});
+  $('calPrev').disabled=calYM<=CAL_MIN;$('calNext').disabled=calYM>=CAL_MAX;
+  if(!$('calW').children.length)$('calW').innerHTML=[0,1,2,3,4,5,6].map(i=>`<span>${new Date(2024,0,1+i).toLocaleDateString([],{weekday:'narrow'})}</span>`).join('');
+  const bdOn=new Set(bdays.filter(b=>b.m===m).map(b=>b.d));let h='';
+  for(let i=0;i<lead;i++)h+='<span class="cd"></span>';
+  for(let d=1;d<=days;d++){const k=calKey(y,m,d),wd=(lead+d-1)%7,hol=HOLS[k];
+    h+=`<span class="cd${wd>4?' we':''}${hol?' hol':''}${k===today?' tod':''}${bdOn.has(d)?' bd':''}"${hol?` aria-label="${d}, ${esc(hol)}"`:''}><b>${d}</b></span>`}
+  $('calG').innerHTML=h;
+  const list=Object.keys(HOLS).filter(k=>k.slice(0,7)===calKey(y,m,1).slice(0,7)).sort();
+  $('calLt').innerHTML='Public holidays<span>('+list.length+')</span>';
+  $('calL').innerHTML=list.length?list.map(k=>{const dt=new Date(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10));return `<li class="it bdi hol${k<today?' past':''}"><span class="av" aria-hidden="true">${dt.getDate()}</span><div class="main"><strong>${esc(HOLS[k])}</strong><small class="dinfo">${dt.toLocaleDateString([],{weekday:'long'})}${k===today?' · Today':''}</small></div></li>`}).join(''):'<li class="it"><div class="main"><small class="dinfo" style="padding:6px 0">No public holidays this month</small></div></li>';
+}
+$('calPrev').onclick=()=>{if(calYM>CAL_MIN){calYM--;renderCal()}};
+$('calNext').onclick=()=>{if(calYM<CAL_MAX){calYM++;renderCal()}};
 $('bdAdd').onclick=()=>openBdForm(null);
 $('bdQ').addEventListener('input',()=>{$('bdQx').hidden=!$('bdQ').value;renderBday()});
 $('bdQx').onclick=()=>{$('bdQ').value='';$('bdQx').hidden=true;renderBday();$('bdQ').blur()};
