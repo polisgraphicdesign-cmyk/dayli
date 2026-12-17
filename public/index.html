@@ -83,8 +83,8 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .card{background:var(--card);border-radius:24px;overflow:hidden;margin-bottom:14px}
 .calh{display:flex;align-items:center;justify-content:space-between;padding:12px 10px 4px}.calh h2{margin:0;font-size:18px;font-weight:800}.calh button{width:44px;height:44px;border:0;border-radius:50%;background:var(--soft);color:var(--ink);display:grid;place-items:center}.calh button svg{width:18px;height:18px}.calh button:disabled{opacity:.3}
 .calw,.calg{display:grid;grid-template-columns:repeat(7,1fr);padding:0 10px;text-align:center}.calw span{font-size:12px;font-weight:700;color:var(--mute);padding:8px 0 4px}.calg{padding-bottom:6px}
-.cd{position:relative;height:44px;display:grid;place-items:center;font-size:16px;font-weight:600;color:var(--ink)}.cd b{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:inherit}.cd.we{color:var(--mute)}.cd.hol b{background:var(--or);color:#fff;font-weight:800}.cd.tod b{box-shadow:inset 0 0 0 2px var(--ink);font-weight:800}.cd.hol.tod b{box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px var(--card)}.cd.bd:after{content:"";position:absolute;bottom:1px;width:5px;height:5px;border-radius:50%;background:#2b7de9}
-.calk{display:flex;gap:16px;padding:4px 18px 14px;font-size:13px;font-weight:600;color:var(--mute)}.calk span{display:flex;align-items:center;gap:6px}.calk i{width:10px;height:10px;border-radius:50%}.calk .kh{background:var(--or)}.calk .kb{background:#2b7de9}
+.cd{position:relative;height:44px;display:grid;place-items:center;font-size:16px;font-weight:600;color:var(--ink)}.cd b{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:inherit}.cd.we{color:var(--mute)}.cd.hol b{background:var(--or);color:#fff;font-weight:800}.cd.tod b{box-shadow:inset 0 0 0 2px var(--ink);font-weight:800}.cd.hol.tod b{box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px var(--card)}.cd .dots{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:3px;height:5px}.cd .dots i{width:5px;height:5px;border-radius:50%}.cd .db{background:#2b7de9}.cd .dd{background:var(--ink)}
+.calk{display:flex;gap:16px;padding:4px 18px 14px;font-size:13px;font-weight:600;color:var(--mute)}.calk span{display:flex;align-items:center;gap:6px}.calk i{width:10px;height:10px;border-radius:50%}.calk .kh{background:var(--or)}.calk .kb{background:#2b7de9}.calk .kd{background:var(--ink)}
 .bdi.hol .av{background:var(--or);width:44px;height:44px;font-size:18px}.hol .main{cursor:default}.hol.past{opacity:.5}
 .ghd{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 2px}
 .ghd h2{margin:0;font-size:18px;font-weight:800}
@@ -221,7 +221,8 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
   <div class="menu" id="archMenu"><button type="button" id="archEmpty" class="warn">Empty deleted reminders</button></div>
 </section>
 <section id="vCal" hidden>
-  <div class="card calc"><div class="calh"><button type="button" id="calPrev" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="calM"></h2><button type="button" id="calNext" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="calw" id="calW"></div><div class="calg" id="calG"></div><div class="calk"><span><i class="kh"></i>Public holiday</span><span><i class="kb"></i>Birthday</span></div></div>
+  <div class="card calc"><div class="calh"><button type="button" id="calPrev" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="calM"></h2><button type="button" id="calNext" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="calw" id="calW"></div><div class="calg" id="calG"></div><div class="calk"><span><i class="kh"></i>Public holiday</span><span><i class="kb"></i>Birthday</span><span><i class="kd"></i>Dayli</span></div></div>
+  <div class="card" id="calDc"><div class="ghd"><h2 id="calDt"></h2></div><ul class="list" id="calD"></ul></div>
   <div class="card"><div class="ghd"><h2 id="calLt"></h2></div><ul class="list" id="calL"></ul></div>
 </section>
 </div>
@@ -785,15 +786,17 @@ function renderCal(){
   $('calM').textContent=first.toLocaleDateString([],{month:'long',year:'numeric'});
   $('calPrev').disabled=calYM<=CAL_MIN;$('calNext').disabled=calYM>=CAL_MAX;
   if(!$('calW').children.length)$('calW').innerHTML=[0,1,2,3,4,5,6].map(i=>`<span>${new Date(2024,0,1+i).toLocaleDateString([],{weekday:'narrow'})}</span>`).join('');
-  const bdOn=new Set(bdays.filter(b=>b.m===m).map(b=>b.d));let h='';
+  const bdOn=new Set(bdays.filter(b=>b.m===m).map(b=>b.d)),mk=calKey(y,m,1).slice(0,7),dls=items.filter(i=>i.kind==='rem'&&!i.done&&i.due&&i.due.slice(0,7)===mk).sort((a,b)=>a.due<b.due?-1:1),dlOn=new Set(dls.map(i=>+i.due.slice(8,10)));let h='';
   for(let i=0;i<lead;i++)h+='<span class="cd"></span>';
   for(let d=1;d<=days;d++){const k=calKey(y,m,d),wd=(lead+d-1)%7,hol=HOLS[k];
-    h+=`<span class="cd${wd>4?' we':''}${hol?' hol':''}${k===today?' tod':''}${bdOn.has(d)?' bd':''}"${hol?` aria-label="${d}, ${esc(hol)}"`:''}><b>${d}</b></span>`}
+    h+=`<span class="cd${wd>4?' we':''}${hol?' hol':''}${k===today?' tod':''}"${hol?` aria-label="${d}, ${esc(hol)}"`:''}><b>${d}</b>${bdOn.has(d)||dlOn.has(d)?`<span class="dots">${bdOn.has(d)?'<i class="db"></i>':''}${dlOn.has(d)?'<i class="dd"></i>':''}</span>`:''}</span>`}
   $('calG').innerHTML=h;
+  $('calDc').hidden=!dls.length;$('calDt').innerHTML='Daylis<span>('+dls.length+')</span>';$('calD').innerHTML=dls.map(row).join('');
   const list=Object.keys(HOLS).filter(k=>k.slice(0,7)===calKey(y,m,1).slice(0,7)).sort();
   $('calLt').innerHTML='Public holidays<span>('+list.length+')</span>';
   $('calL').innerHTML=list.length?list.map(k=>{const dt=new Date(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10));return `<li class="it bdi hol${k<today?' past':''}"><span class="av" aria-hidden="true">${dt.getDate()}</span><div class="main"><strong>${esc(HOLS[k])}</strong><small class="dinfo">${dt.toLocaleDateString([],{weekday:'long'})}${k===today?' · Today':''}</small></div></li>`}).join(''):'<li class="it"><div class="main"><small class="dinfo" style="padding:6px 0">No public holidays this month</small></div></li>';
 }
+$('calD').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const it=items.find(i=>i.id===b.closest('.it').dataset.id);if(!it)return;if(b.dataset.a==='edit')openSheet(it);else if(b.dataset.a==='del')askDelete('Delete reminder?',q(it.text)+' will move to Deleted reminders in Profile.').then(ok=>{if(ok)remove(it)})});
 $('calPrev').onclick=()=>{if(calYM>CAL_MIN){calYM--;renderCal()}};
 $('calNext').onclick=()=>{if(calYM<CAL_MAX){calYM++;renderCal()}};
 $('bdAdd').onclick=()=>openBdForm(null);
