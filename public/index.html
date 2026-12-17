@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dayli">
-<meta name="theme-color" content="#f2f2f7">
+<meta name="theme-color" content="#6c727a">
 <meta name="color-scheme" content="light only">
 <script>try{var m=localStorage.getItem("pocket-reminders-v1-mode");if(m==="dark")document.documentElement.dataset.mode=m}catch(e){}</script>
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -510,7 +510,7 @@ function render(){
 function applyMode(t){
   document.documentElement.dataset.mode=t;
   document.querySelectorAll('#themes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===t));
-  const m=document.querySelector('meta[name=theme-color]');if(m)m.content={light:'#f2f2f7',dark:'#000000',dayli:'#d8357a'}[t];
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content={light:'#6c727a',dark:'#000000',dayli:'#d8357a'}[t];
   const c=document.querySelector('meta[name=color-scheme]');if(c)c.content=t==='dark'?'dark':'light only';
 }
 let themeMode=document.documentElement.dataset.mode==='dark'?'dark':'light';applyMode(themeMode);
@@ -941,5 +941,30 @@ if('serviceWorker' in navigator){
 }
 }
 </script>
+<style id="slate">
+/* Slate look (light mode): slate ground, pale grey-blue cards, charcoal, yellow highlights */
+html:not([data-mode=dark]){--bg:#6c727a;--card:#d8dde2;--ink:#16191d;--mute:#535a63;--line:#c1c7cd;--soft:#c4cad0;--or:#16191d;--onInk:#f2f4f6;--glass:rgba(216,221,226,.94);--pop:#e3e7eb;--ring:#8e959e;--swOff:#b3b9c0;--yl:#eef20a;background:#6c727a}
+html:not([data-mode=dark]) body{background:#6c727a}
+html:not([data-mode=dark]) .top h1{color:#f4f6f8}
+html:not([data-mode=dark]) .top p,html:not([data-mode=dark]) #sub{color:#dfe3e7}
+html:not([data-mode=dark]) .logo{background:#f4f6f8}
+html:not([data-mode=dark]) .card,html:not([data-mode=dark]) .menu,html:not([data-mode=dark]) .me,html:not([data-mode=dark]) .help{border-radius:28px}
+html:not([data-mode=dark]) .bdcta{background:#2b3036;color:#fff;border-radius:24px}
+html:not([data-mode=dark]) .bdtoday.has{background:#2b3036;color:#fff}
+html:not([data-mode=dark]) .bdtoday.has :is(h2,strong,b,span,p,small){color:#fff}
+html:not([data-mode=dark]) :is(.cd.hol b,.bdi .av,.bdi.hol .av,.me .av,.bdtoday.has .bdg,.toast button){background:var(--yl);color:#16191d}
+html:not([data-mode=dark]) .calk .kh,html:not([data-mode=dark]) .nbdot{background:var(--yl)}
+html:not([data-mode=dark]) .nbdot{box-shadow:0 0 0 2px #2b3036}
+html:not([data-mode=dark]) .ntick[aria-checked=true] .tick{background:var(--yl);border-color:#16191d}
+html:not([data-mode=dark]) .ntick[aria-checked=true] .tick svg{stroke:#16191d}
+html:not([data-mode=dark]) [aria-checked=true] .sw{background:#2b3036}
+html:not([data-mode=dark]) .nav{background:rgba(43,48,54,.92);border-color:#2b3036;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+html:not([data-mode=dark]) .nb{color:#aab1b9}
+html:not([data-mode=dark]) .nb[aria-current=page]{color:#16191d}
+html:not([data-mode=dark]) .npill{background:var(--yl)}
+html:not([data-mode=dark]) .back{background:var(--card)}
+html:not([data-mode=dark]) .sheet h2{color:#f4f6f8}
+html:not([data-mode=dark]) :is(.pkbtn,.nrow input){background:#eef1f4}
+</style>
 </body>
 </html>
