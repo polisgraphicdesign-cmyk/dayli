@@ -188,6 +188,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .arch .main{cursor:default}
 </style>
 <style>
+.bdsearch{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:0 6px 0 16px;min-height:50px;margin-bottom:14px;color:var(--mute)}.bdsearch>svg{width:20px;height:20px;flex:none}.bdsearch input{flex:1;min-width:0;border:0;background:none;outline:0;font:inherit;font-size:16px;font-weight:600;color:var(--ink);padding:0;min-height:48px;text-transform:none;letter-spacing:0}.bdsearch input::placeholder{color:var(--mute)}#bdQx{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:var(--soft);color:var(--ink);display:grid;place-items:center}#bdQx svg{width:16px;height:16px}
 .bdcta{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;border:0;border-radius:20px;background:var(--ink);color:var(--onInk);font-size:18px;font-weight:800;margin-bottom:14px}
 .bdcta svg{width:22px;height:22px}
 .bdform{padding:6px 14px 14px!important}
@@ -205,6 +206,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
     <div class="nrow"><span class="nic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><button type="button" class="pkbtn empty" id="bdDateBtn" aria-label="Day and month">Pick day</button></div>
     <div class="bdbtns"><button type="button" class="bc" id="bdCancel">Cancel</button><button class="bs" id="bdSave">Save</button></div>
   </form>
+  <div class="bdsearch" id="bdSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input id="bdQ" type="text" placeholder="Search birthdays" aria-label="Search birthdays" autocomplete="off" autocorrect="off" spellcheck="false"><button type="button" id="bdQx" aria-label="Clear search" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
   <div id="bdOut"></div>
 </section>
 
@@ -747,9 +749,13 @@ function showBdSel(){$('bdDateBtn').textContent=bdSel?bdLabel(bdSel):'Pick day';
 function openBdForm(b){bdEdit=b?b.id:null;bdSel=b?{d:b.d,m:b.m}:null;$('bdName').value=b?b.name:'';showBdSel();$('bdForm').hidden=false;$('bdAdd').hidden=true;$('bdSave').textContent=b?'Save':'Add';$('bdName').focus()}
 function closeBdForm(){$('bdForm').hidden=true;$('bdAdd').hidden=false;bdEdit=null;bdSel=null}
 function renderBday(){
-  if(!bdays.length){$('bdOut').innerHTML='<div class="card"><div class="empty"><b>No birthdays yet</b>Add one and Dayli reminds you every year on the day.</div></div>';return}
+  $('bdSearch').hidden=bdays.length<2;if(!bdays.length){$('bdOut').innerHTML='<div class="card"><div class="empty"><b>No birthdays yet</b>Add one and Dayli reminds you every year on the day.</div></div>';return}
   const cur=new Date().getMonth(),byMonth=new Map();
-  bdays.forEach(b=>{if(!byMonth.has(b.m))byMonth.set(b.m,[]);byMonth.get(b.m).push(b)});
+  const fold=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),qq=fold(($('bdQ').value||'').trim());
+  $('bdSearch').hidden=bdays.length<2;
+  const shown=qq?bdays.filter(b=>fold(b.name).includes(qq)):bdays;
+  if(!shown.length){$('bdOut').innerHTML='<div class="card"><div class="empty"><b>No match</b>No birthday has that name.</div></div>';return}
+  shown.forEach(b=>{if(!byMonth.has(b.m))byMonth.set(b.m,[]);byMonth.get(b.m).push(b)});
   const months=[...byMonth.keys()].sort((a,b)=>((a-cur+12)%12)-((b-cur+12)%12));
   $('bdOut').innerHTML=months.map(m=>{
     const list=byMonth.get(m).sort((a,b)=>a.d-b.d||a.name.localeCompare(b.name,undefined,{sensitivity:'base'}));
@@ -758,6 +764,8 @@ function renderBday(){
   }).join('');
 }
 $('bdAdd').onclick=()=>openBdForm(null);
+$('bdQ').addEventListener('input',()=>{$('bdQx').hidden=!$('bdQ').value;renderBday()});
+$('bdQx').onclick=()=>{$('bdQ').value='';$('bdQx').hidden=true;renderBday();$('bdQ').blur()};
 $('bdCancel').onclick=closeBdForm;
 $('bdDateBtn').onclick=()=>openPk('bday');
 $('bdForm').addEventListener('submit',e=>{
