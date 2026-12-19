@@ -162,7 +162,6 @@ button.cd{border:0;background:none;font:inherit;font-size:16px;font-weight:600;c
     <button type="button" class="sub" id="bdaySw" role="switch" aria-checked="true">Birthday notifications<span class="sw"><i></i></span></button>
     <button type="button" class="sub" id="remindSw" role="switch" aria-checked="true" style="display:none">Alert for each reminder<span class="sw"><i></i></span></button>
     <button type="button" id="testPush" hidden>Send a test notification</button>
-    <button type="button" id="clearDone">Clear done items<span id="nDone" style="color:var(--mute)"></span></button>
     <button type="button" id="openArch">Deleted reminders<span style="color:var(--mute)"><span id="nArch"></span> ›</span></button>
     <button type="button" id="wipe" class="warn">Delete everything</button>
   </div>
@@ -186,7 +185,7 @@ button.cd{border:0;background:none;font:inherit;font-size:16px;font-weight:600;c
     <div class="box" id="bkBox" hidden><input id="bkIn" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="19" aria-label="Backup code"><button type="button" id="bkGo">Restore</button></div>
     </div>
   </div>
-  <p class="help"><b>Alerts.</b> With Notifications on, you get your full Dayli list every morning at 8:00, even when Dayli is closed. Dates are just for your info, so they don't send alerts.</p>
+  <p class="help"><b>Alerts.</b> With Notifications on, you get your Dayli list every morning at 8:00, birthday alerts, and an alert for each Dayli with Notify me ticked, even when Dayli is closed.</p>
 </section>
 
 <style>
@@ -459,6 +458,7 @@ const KEY='pocket-reminders-v1';
 const pad=n=>String(n).padStart(2,'0');
 const toLocal=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const parse=s=>s?new Date(s):null;
+const isLate=it=>{if(!it.due||it.done)return false;const n=new Date();if(it.due.length===10){const t=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');return it.due<t}return new Date(it.due)<n};
 const sod=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x};
 const fmt=s=>{const d=parse(s);if(!d||isNaN(d))return '';const diff=Math.round((sod(d)-sod(new Date()))/864e5);const time=d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});const day=diff===0?'Today':diff===1?'Tomorrow':diff===-1?'Yesterday':d.toLocaleDateString([], {weekday:'short',day:'numeric',month:'short'});return day+', '+time};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -479,14 +479,14 @@ const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e
 const put=it=>{saveLocal();if(col)col.doc(it.id).set(it).catch(()=>{})};
 const drop=id=>{saveLocal();if(col)col.doc(id).delete().catch(()=>{})};
 const byDue=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||b.created-a.created;
-const sorted=k=>{const l=items.filter(i=>i.kind===k);return k==='note'?l.sort((a,b)=>(b.updated||b.created)-(a.updated||a.created)):l.filter(i=>!i.done).sort((a,b)=>(b.created||0)-(a.created||0)).concat(l.filter(i=>i.done).sort((a,b)=>b.updated-a.updated))};
+const sorted=k=>{const l=items.filter(i=>i.kind===k);return k==='note'?l.sort((a,b)=>(b.updated||b.created)-(a.updated||a.created)):l.filter(i=>!i.done).sort((a,b)=>(isLate(b)-isLate(a))||(b.created||0)-(a.created||0)).concat(l.filter(i=>i.done).sort((a,b)=>b.updated-a.updated))};
 
 function row(it){
-  const late=it.due&&!it.done&&parse(it.due)<new Date();
+  const late=isLate(it);
   const sub=it.due?dueLabel(it.due):'';
   const av='';const _unusedTick=`<button class="ck" data-a="tick" aria-label="${it.done?'Mark not done':'Mark done'}"><span>${it.done?I.ok:''}</span></button>`;
-  return `<li class="it${it.done?' done':''}" data-id="${esc(it.id)}">${av}
-   <button class="main" data-a="edit" aria-label="Edit ${esc(it.text)}"><strong>${esc(it.text)}</strong><small class="dinfo">${(()=>{const t=TAGS[it.tag]?it.tag:'reminder';return `<em class="tg tg-${t}">${TAGS[t]}</em>`})()}${esc(sub)}${it.alert&&!it.done?'<span class="abell" aria-label="Alert on">'+I.bell+'</span>':''}</small>${it.kind==='note'&&it.body?`<span>${esc(it.body)}</span>`:''}</button>
+  return `<li class="it${it.done?' done':''}${late?' late':''}" data-id="${esc(it.id)}">${av}
+   <button class="main" data-a="edit" aria-label="Edit ${esc(it.text)}"><strong>${esc(it.text)}</strong><small class="dinfo">${(()=>{const t=TAGS[it.tag]?it.tag:'reminder';return `<em class="tg tg-${t}">${TAGS[t]}</em>`})()}${late?'<em class="tg tg-late">Late</em>':''}${esc(sub)}${it.alert&&!it.done?'<span class="abell" aria-label="Alert on">'+I.bell+'</span>':''}</small>${it.kind==='note'&&it.body?`<span>${esc(it.body)}</span>`:''}</button>
    <span class="acts"><button class="ic rd" data-a="del" aria-label="Delete">${I.del}</button></span></li>`;
 }
 
@@ -508,14 +508,36 @@ function render(){
   if(view==='bday')return renderBday();
   if(view==='cal')return renderCal();
   const groups=CATS.map(([k,l])=>({k,l,list:sorted(k)}));
-  if(!items.some(i=>i.kind==='rem')){$('out').innerHTML=bdayToday()+`<div class="card"><div class="empty"><b>Nothing here yet</b>Tap the bell below to add a reminder.</div></div>`;return}
-  const show=groups;
-  $('out').innerHTML=bdayToday()+show.map(g=>`<div class="card"><div class="ghd"><h2>${g.l}<span>${g.list.length}</span></h2><button data-add="${g.k}">Add</button></div>${g.list.length?`<ul class="list">${g.list.map(row).join('')}</ul>`:`<p class="none">No ${g.l.toLowerCase()} yet.</p>`}</div>`).join('');
+  const lsGet=k=>{try{return localStorage.getItem(KEY+k)}catch(e){return null}};
+  if(!items.some(i=>i.kind==='rem')){
+    const fresh=!!$('bkToggle')&&!bdays.length&&!arch.length&&lsGet('-fresh')!=='1';
+    $('out').innerHTML=bdayToday()+(fresh?`<div class="card restore"><div class="empty"><b>Lost your Daylis?</b>If you reinstalled Dayli, bring back your last backup.</div><div class="rbtns"><button type="button" data-ov="restore">Restore my Daylis</button><button type="button" data-ov="fresh">Start fresh</button></div></div>`:`<div class="card"><div class="empty"><b>Nothing here yet</b>Tap the bell below to add a Dayli.</div></div>`);return}
+  const g=groups[0],tags=[...new Set(g.list.map(i=>TAGS[i.tag]?i.tag:'reminder'))];if(ovTag&&!tags.includes(ovTag))ovTag='';
+  const saveNote=lsGet('-bksaved')!=='1'&&lsGet('-bk')?`<div class="card bknote"><div><b>Save your backup code</b><small>You need it to get your Daylis back if you reinstall Dayli.</small></div><button type="button" data-ov="copybk">Copy code</button></div>`:'';
+  $('out').innerHTML=saveNote+bdayToday()+`<div class="card"><div class="ghd"><h2>${g.l}<span id="ovN">${g.list.length}</span></h2><button data-add="${g.k}">Add</button></div>
+   ${g.list.length>3||ovQ?`<div class="ovtools"><div class="bdsearch ovs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input id="ovQ" type="text" placeholder="Search Daylis" aria-label="Search Daylis" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(ovQ)}"><button type="button" id="ovQx" aria-label="Clear search"${ovQ?'':' hidden'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>${tags.length>1?`<div class="chips"><button type="button" data-tag="" aria-pressed="${!ovTag}">All</button>${tags.map(t=>`<button type="button" data-tag="${t}" aria-pressed="${ovTag===t}">${TAGS[t]}</button>`).join('')}</div>`:''}</div>`:''}
+   <ul class="list" id="ovList"></ul></div>`;
+  ovList();
 }
+let ovQ='',ovTag='';
+function ovList(){
+  const fold=x=>(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),q=fold(ovQ.trim());
+  const l=sorted('rem').filter(i=>(!ovTag||(TAGS[i.tag]?i.tag:'reminder')===ovTag)&&(!q||fold(i.text).includes(q)));
+  const ul=$('ovList');if(!ul)return;ul.innerHTML=l.length?l.map(row).join(''):'<li class="it"><div class="main"><small class="dinfo" style="padding:6px 0">No Daylis match.</small></div></li>';
+}
+$('out').addEventListener('input',e=>{if(e.target.id==='ovQ'){ovQ=e.target.value;$('ovQx').hidden=!ovQ;ovList()}});
+$('out').addEventListener('click',e=>{
+  const c=e.target.closest('[data-tag]');if(c){ovTag=c.dataset.tag;document.querySelectorAll('.chips button').forEach(b=>b.setAttribute('aria-pressed',b===c));ovList();return}
+  if(e.target.closest('#ovQx')){ovQ='';$('ovQ').value='';$('ovQx').hidden=true;ovList();return}
+  const o=e.target.closest('[data-ov]');if(!o)return;
+  if(o.dataset.ov==='fresh'){try{localStorage.setItem(KEY+'-fresh','1')}catch(x){}render()}
+  else if(o.dataset.ov==='restore'){view='prof';render();if($('bkMore').hidden)$('bkToggle').click();setTimeout(()=>$('bkToggle').scrollIntoView({behavior:'smooth',block:'start'}),50);toast('Use your backup code, or your Cloudflare key')}
+  else if(o.dataset.ov==='copybk')$('bkCopy').click();
+});
 function applyMode(t){
   document.documentElement.dataset.mode=t;
   document.querySelectorAll('#themes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===t));
-  const m=document.querySelector('meta[name=theme-color]');if(m)m.content={light:'#6c727a',dark:'#000000',dayli:'#d8357a'}[t];
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content={light:'#6c727a',dark:'#14171a',dayli:'#d8357a'}[t];
   const c=document.querySelector('meta[name=color-scheme]');if(c)c.content=t==='dark'?'dark':'light only';
 }
 let themeMode=document.documentElement.dataset.mode==='dark'?'dark':'light';applyMode(themeMode);
@@ -594,7 +616,7 @@ function renderProfile(){
   const now=new Date(),c=k=>items.filter(i=>i.kind===k).length;
   const done=items.filter(i=>i.done).length,over=items.filter(i=>i.kind!=='note'&&!i.done&&i.due&&parse(i.due)<now).length;
   $('pStats').innerHTML=[[items.filter(i=>i.kind==='rem'&&!i.done).length,'Upcoming'],[items.filter(i=>i.kind==='rem'&&i.done).length,'Done']].map(([n,l])=>`<div class="stat"><strong>${n}</strong><span>${l}</span></div>`).join('')+(over?`<div class="stat" style="grid-column:1/-1"><strong style="color:var(--rd)">${over}</strong><span>Overdue</span></div>`:'');
-  $('nDone').textContent=done||'';$('nArch').textContent=arch.length||'';
+  $('nArch').textContent=arch.length||'';
   $('wipe').textContent=wipeArmed?'Tap again to delete all '+items.length:'Delete everything';
 }
 
@@ -816,6 +838,15 @@ $('calAddDay').onclick=()=>{const k=calSel;openSheet(null);if(k){$('due').value=
 $('calD').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const it=items.find(i=>i.id===b.closest('.it').dataset.id);if(!it)return;if(b.dataset.a==='edit')openSheet(it);else if(b.dataset.a==='del')askDelete('Delete reminder?',q(it.text)+' will move to Deleted reminders in Profile.').then(ok=>{if(ok)remove(it)})});
 $('calPrev').onclick=()=>{if(calYM>CAL_MIN){calYM--;renderCal()}};
 $('calNext').onclick=()=>{if(calYM<CAL_MAX){calYM++;renderCal()}};
+
+/* swipe left on a row to show Delete (touch screens) */
+if('ontouchstart' in window){document.documentElement.classList.add('touch');let sx=0,sy=0,row=null,dx=0,horiz=null;
+ const closeAll=ex=>document.querySelectorAll('.it.open').forEach(r=>{if(r!==ex){r.classList.remove('open');r.style.removeProperty('--dx')}});
+ document.addEventListener('touchstart',e=>{const r=e.target.closest('.list .it');if(!r||!r.querySelector('.acts')){closeAll();row=null;return}row=r;sx=e.touches[0].clientX;sy=e.touches[0].clientY;dx=0;horiz=null;closeAll(r)},{passive:true});
+ document.addEventListener('touchmove',e=>{if(!row)return;const x=e.touches[0].clientX-sx,y=e.touches[0].clientY-sy;if(horiz===null&&(Math.abs(x)>8||Math.abs(y)>8))horiz=Math.abs(x)>Math.abs(y);if(!horiz)return;const base=row.classList.contains('open')?-76:0;dx=Math.max(-96,Math.min(0,base+x));row.classList.add('drag');row.style.setProperty('--dx',dx+'px')},{passive:true});
+ document.addEventListener('touchend',()=>{if(!row)return;row.classList.remove('drag');if(horiz){const open=dx<-38;row.classList.toggle('open',open);row.style.setProperty('--dx',open?'-76px':'0px');row.dataset.swiped=Date.now()}row=null},{passive:true});
+ document.addEventListener('click',e=>{const r=e.target.closest('.list .it');if(r&&(Date.now()-(+r.dataset.swiped||0)<350||(r.classList.contains('open')&&!e.target.closest('.acts')))){e.stopPropagation();e.preventDefault();if(Date.now()-(+r.dataset.swiped||0)>=350){r.classList.remove('open');r.style.setProperty('--dx','0px')}}},true);
+}
 $('bdAdd').onclick=()=>openBdForm(null);
 $('bdQ').addEventListener('input',()=>{$('bdQx').hidden=!$('bdQ').value;renderBday()});
 $('bdQx').onclick=()=>{$('bdQ').value='';$('bdQx').hidden=true;renderBday();$('bdQ').blur()};
@@ -851,7 +882,7 @@ $('out').addEventListener('click',e=>{
   else if(a==='edit')openSheet(it);
   else if(a==='del')askDelete('Delete reminder?',q(it.text)+' will move to Deleted reminders in Profile.').then(ok=>{if(ok)remove(it)});
 });
-$('clearDone').onclick=()=>{const gone=items.filter(i=>i.done);if(!gone.length){toast('Nothing done yet');return}items=items.filter(i=>!i.done);archive(gone);gone.forEach(i=>drop(i.id));lastDeleted=gone;render();toast('Cleared '+gone.length+' done',true)};
+
 $('wipe').onclick=()=>{
   if(!items.length){toast('Nothing to delete');return}
   askDelete('Delete everything?','All '+items.length+' reminders will move to Deleted reminders in Profile.','Delete all').then(ok=>{if(!ok)return;
@@ -908,7 +939,7 @@ async function backupNow(){
   }catch(e){bkStatus('Offline. Will back up when you\'re online.')}
 }
 function backupSoon(){clearTimeout(bkT);bkT=setTimeout(backupNow,2500)}
-$('bkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(showCode(bkCode));toast('Backup code copied')}catch(e){toast('Code: '+showCode(bkCode))}};
+$('bkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(showCode(bkCode));toast('Backup code copied. Paste it in Notes')}catch(e){toast('Code: '+showCode(bkCode))}try{localStorage.setItem(KEY+'-bksaved','1')}catch(e){}if(view==='over')render()};
 $('bkOpen').onclick=()=>{$('bkBox').hidden=!$('bkBox').hidden;if(!$('bkBox').hidden)$('bkIn').focus()};
 $('bkIn').addEventListener('input',e=>{const v=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16);e.target.value=v.match(/.{1,4}/g)?.join('-')||''});
 $('bkGo').onclick=async()=>{
@@ -959,31 +990,54 @@ if('serviceWorker' in navigator){
 }
 </script>
 <style id="slate">
-/* Slate look (light mode): slate ground, pale grey-blue cards, charcoal, yellow highlights */
-html:not([data-mode=dark]){--bg:#6c727a;--card:#b8bec5;--ink:#16191d;--mute:#41474f;--line:#a4abb3;--soft:#a9b0b8;--or:#16191d;--onInk:#f2f4f6;--glass:rgba(200,205,211,.94);--pop:#e3e7eb;--ring:#8e959e;--swOff:#b3b9c0;--yl:#f8ff1a;background:#6c727a}
+/* Slate look. Light: slate ground, grey cards, charcoal and yellow. Dark: the same in deep charcoal. */
+html:not([data-mode=dark]){--bg:#6c727a;--card:#a9b0b8;--row:#9ea5ae;--rowline:#8d949d;--ink:#121518;--mute:#2f353c;--line:#8f969f;--soft:#979ea7;--or:#121518;--onInk:#f2f4f6;--glass:rgba(169,176,184,.95);--pop:#c3c8ce;--ring:#6f767f;--swOff:#8a919a;--field:#c9ced4;background:#6c727a}
+html[data-mode=dark]{--bg:#14171a;--card:#22262b;--row:#2a2f35;--rowline:#363c43;--ink:#f2f4f6;--mute:#a7aeb6;--line:#363c43;--soft:#30353b;--or:#f8ff1a;--onInk:#121518;--glass:rgba(34,38,43,.94);--pop:#2a2f35;--ring:#59606a;--swOff:#3a4047;--field:#30353b;background:#14171a}
+html{--yl:#f8ff1a}
 html:not([data-mode=dark]) body{background:#6c727a}
-html:not([data-mode=dark]) .top h1{color:#f4f6f8}
-html:not([data-mode=dark]) .top p,html:not([data-mode=dark]) #sub{color:#dfe3e7}
+html[data-mode=dark] body{background:#14171a}
+html:not([data-mode=dark]) .top h1,html:not([data-mode=dark]) .sheet h2{color:#f4f6f8}
+html:not([data-mode=dark]) .top p,html:not([data-mode=dark]) #sub{color:#e3e6ea}
 html:not([data-mode=dark]) .logo{background:#f4f6f8}
-html:not([data-mode=dark]) .card,html:not([data-mode=dark]) .menu,html:not([data-mode=dark]) .me,html:not([data-mode=dark]) .help{border-radius:28px}
-html:not([data-mode=dark]) .bdcta{background:#2b3036;color:#fff;border-radius:24px}
-html:not([data-mode=dark]) .bdtoday.has{background:#2b3036;color:#fff}
-html:not([data-mode=dark]) .bdtoday.has :is(h2,strong,b,span,p,small){color:#fff}
-html:not([data-mode=dark]) :is(.cd.hol b,.bdi .av,.bdi.hol .av,.me .av,.bdtoday.has .bdg,.toast button){background:var(--yl);color:#16191d}
-html:not([data-mode=dark]) .calk .kh,html:not([data-mode=dark]) .nbdot{background:var(--yl)}
-html:not([data-mode=dark]) .nbdot{box-shadow:0 0 0 2px #2b3036}
-html:not([data-mode=dark]) .ntick[aria-checked=true] .tick{background:var(--yl);border-color:#16191d}
-html:not([data-mode=dark]) .ntick[aria-checked=true] .tick svg{stroke:#16191d}
-html:not([data-mode=dark]) [aria-checked=true] .sw{background:#2b3036}
-html:not([data-mode=dark]) .nav{background:rgba(43,48,54,.92);border-color:#2b3036;box-shadow:0 10px 30px rgba(0,0,0,.3)}
-html:not([data-mode=dark]) .nb{color:#aab1b9}
-html:not([data-mode=dark]) .nb[aria-current=page]{color:#16191d}
-html:not([data-mode=dark]) .npill{background:var(--yl)}
-html:not([data-mode=dark]) .back{background:var(--card)}
-html:not([data-mode=dark]) .sheet h2{color:#f4f6f8}
-html:not([data-mode=dark]) :is(.pkbtn,.nrow input){background:#eef1f4}
-html:not([data-mode=dark]) .list .it{background:#aab1b9}
-html:not([data-mode=dark]) .list .it+.it{border-top-color:#9aa1aa}
+.card,.menu,.me,.help{border-radius:28px}
+.list .it{background:var(--row)}.list .it+.it{border-top-color:var(--rowline)}
+:is(.pkbtn,.nrow input){background:var(--field)}
+.bdcta{background:#22262b;color:#fff;border-radius:24px}html[data-mode=dark] .bdcta{background:var(--yl);color:#121518}
+.bdtoday.has{background:#22262b;color:#fff}html[data-mode=dark] .bdtoday.has{background:#2e343a}
+.bdtoday.has :is(h2,strong,b,span,p,small){color:#fff}
+:is(.cd.hol b,.bdi .av,.bdi.hol .av,.me .av,.bdtoday.has .bdg,.toast button){background:var(--yl)!important;color:#121518!important}
+.calk .kh{background:var(--yl)}
+.ntick[aria-checked=true] .tick{background:var(--yl);border-color:#121518}.ntick[aria-checked=true] .tick svg{stroke:#121518}
+[aria-checked=true] .sw{background:#22262b}html[data-mode=dark] [aria-checked=true] .sw{background:#c9cf12}
+.nav{background:rgba(34,38,43,.94)!important;border-color:#22262b!important;box-shadow:0 10px 30px rgba(0,0,0,.35)!important}
+.nb{color:#aab1b9}.nb[aria-current=page]{color:#121518}
+.npill{background:var(--yl)!important}
+.back{background:var(--card)}
+#tagBtn .tico{background:#22262b!important}#tagBtn .tico svg{color:var(--yl)!important}
+html[data-mode=dark] #tagBtn .tico{background:var(--yl)!important}html[data-mode=dark] #tagBtn .tico svg{color:#121518!important}
+/* tags: one calm charcoal pill, a coloured dot says the kind */
+.tg{background:rgba(18,21,24,.14)!important;color:var(--ink)!important;display:inline-flex;align-items:center;gap:5px}
+html[data-mode=dark] .tg{background:rgba(255,255,255,.1)!important}
+.tg:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--td,#888)}
+.tg-reminder{--td:#ff7a3d}.tg-note{--td:#a77bff}.tg-payment{--td:#21b36a}.tg-appointment{--td:#3d8bff}.tg-call{--td:#14b8b0}.tg-shopping{--td:#ff4f8b}
+.tg.tg-late{background:#c62a1f!important;color:#fff!important}.tg.tg-late:before{display:none}
+.late .dinfo{color:#9b1c14}html[data-mode=dark] .late .dinfo{color:#ff8a80}
+/* restore and backup notes */
+.restore .rbtns{display:flex;flex-direction:column;gap:8px;padding:0 16px 16px}.restore .rbtns button{border:0;border-radius:16px;min-height:50px;font:inherit;font-weight:800;font-size:16px;background:var(--soft);color:var(--ink)}.restore .rbtns button:first-child{background:var(--yl);color:#121518}
+.bknote{display:flex;align-items:center;gap:12px;padding:14px 14px 14px 18px;background:var(--yl)!important;color:#121518}.bknote div{flex:1;min-width:0}.bknote b{display:block;font-size:16px}.bknote small{display:block;font-size:13px;font-weight:600;color:#3a3f00}.bknote button{flex:none;border:0;border-radius:14px;min-height:44px;padding:0 14px;background:#121518;color:#fff;font:inherit;font-weight:800;font-size:15px}
+/* overview search and tag filter */
+.ovtools{padding:0 14px 10px}.ovs{background:var(--field)!important;margin-bottom:8px!important;min-height:44px!important;border-radius:14px!important}.ovs input{min-height:42px!important}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.chips::-webkit-scrollbar{display:none}.chips button{flex:none;border:0;border-radius:99px;min-height:34px;padding:0 13px;font:inherit;font-size:14px;font-weight:700;background:var(--soft);color:var(--ink)}.chips button[aria-pressed=true]{background:var(--ink);color:var(--onInk)}
+/* swipe to delete on touch screens */
+html.touch .list .it{position:relative;overflow:hidden;touch-action:pan-y}
+html.touch .list .it>.main{transform:translateX(var(--dx,0px));transition:transform .2s ease}
+html.touch .list .it.drag>.main{transition:none}
+html.touch .list .it>.acts{position:absolute;right:10px;top:50%;transform:translateY(-50%);opacity:0;pointer-events:none;transition:opacity .15s}
+html.touch .list .it.open>.acts{opacity:1;pointer-events:auto}
+html.touch .list .it.drag>.acts{opacity:.9}
+html.touch .ic.rd{background:#c62a1f!important;color:#fff!important}
+.bdtoday.has .bdt,.bdtoday.has .bdt *{color:#fff!important}
+html[data-mode=dark] .tg.tg-late{background:#c62a1f!important;color:#fff!important}
 </style>
 </body>
 </html>
