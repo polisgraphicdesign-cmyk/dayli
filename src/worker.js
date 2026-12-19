@@ -113,6 +113,25 @@ export function morning(dev) {
   return { title: total ? `☀️ Good morning · ${today.length} today, ${total} in all` : "☀️ Good morning", body, tag: "dayli-morning" };
 }
 
+// Evening heads-up: tomorrow's birthdays and dated Daylis. Nothing tomorrow: no push.
+export function evening(dev) {
+  const T = localParts(dev.tz, Date.now() + 24 * 3600e3).date;
+  const byDue = (a, b) => a.due.localeCompare(b.due);
+  const list = dev.items.filter(i => !i.done && i.due && i.due.slice(0, 10) === T).sort(byDue);
+  const bd = dev.bday !== false ? birthdaysOn(dev, T) : [];
+  if (!list.length && !bd.length) return null;
+  const lines = [];
+  if (bd.length) lines.push("🎂 Birthdays", ...bd.map(b => `• ${b.name}`));
+  if (list.length) lines.push("Daylis", ...list.map(i => `• ${i.due.length > 10 ? i.due.slice(11, 16) + " " : ""}${i.text}`));
+  let body = "", n = 0;
+  for (const l of lines) { if (enc.encode(body + l + "\n").length > 3000) { n++; continue; } body += l + "\n"; }
+  if (n) body += `+${n} more in Dayli`;
+  const parts = [];
+  if (list.length) parts.push(`${list.length} Dayli${list.length > 1 ? "s" : ""}`);
+  if (bd.length) parts.push(`${bd.length} birthday${bd.length > 1 ? "s" : ""}`);
+  return { title: `🌙 Tomorrow · ${parts.join(", ")}`, body: body.trim(), tag: "dayli-evening" };
+}
+
 async function idOf(endpoint) {
   const h = await crypto.subtle.digest("SHA-256", enc.encode(endpoint));
   return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
@@ -130,7 +149,7 @@ export class Store extends DurableObject {
     const k = "dev:" + await idOf(rec.sub.endpoint);
     const old = (await this.ctx.storage.get(k)) || {};
     const isNew = !old.sub;
-    const dev = { ...old, ...rec, sent: old.sent || [], lastMorning: old.lastMorning || "" };
+    const dev = { ...old, ...rec, sent: old.sent || [], lastMorning: old.lastMorning || "", lastEvening: old.lastEvening || "" };
     if (isNew) {
       // Don't fire for reminders that were already due before notifications were turned on.
       const now = localParts(dev.tz).iso;
@@ -184,6 +203,10 @@ export class Store extends DurableObject {
           if (bd.length) msgs.push({ title: bd.length === 1 ? `🎂 ${bd[0].name}'s birthday today` : `🎂 ${bd.length} birthdays today`, body: bd.length === 1 ? "Birthday · Don't forget to wish them a happy birthday." : bd.map(b => `• ${b.name}`).join("\n"), tag: "dayli-bday" });
           dev.lastMorning = L.date; changed = true;
         }
+        if (L.hh === 21 && dev.lastEvening !== L.date) {
+          if (dev.evening !== false) { const ev = evening(dev); if (ev) msgs.push(ev); }
+          dev.lastEvening = L.date; changed = true;
+        }
         const recent = localParts(dev.tz, Date.now() - 6 * 3600e3).iso;
         for (const it of dev.items) {
           const at = it.due && it.due.length === 10 ? it.due + "T09:00" : it.due;
@@ -216,6 +239,7 @@ function clean(b) {
   if (s.keys && typeof s.keys.p256dh === "string" && typeof s.keys.auth === "string") out.sub.keys = { p256dh: s.keys.p256dh.slice(0, 200), auth: s.keys.auth.slice(0, 100) };
   out.tz = typeof b.tz === "string" ? b.tz.slice(0, 60) : "UTC";
   out.morning = b.morning !== false;
+  out.evening = b.evening !== false;
   out.bday = b.bday !== false;
   out.bdays = (Array.isArray(b.bdays) ? b.bdays : []).slice(0, 1000).map(x => ({
     name: String(x && x.name || "").slice(0, 60),

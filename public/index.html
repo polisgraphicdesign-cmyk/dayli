@@ -159,6 +159,7 @@ button.cd{border:0;background:none;font:inherit;font-size:16px;font-weight:600;c
     <button type="button" id="notif" role="switch" aria-checked="true">Notifications<span class="sw"><i></i></span></button>
     <p class="nstat" id="nStat"></p>
     <button type="button" class="sub" id="morningSw" role="switch" aria-checked="true">Morning summary at 8:00<span class="sw"><i></i></span></button>
+    <button type="button" class="sub" id="eveningSw" role="switch" aria-checked="true">Evening heads-up at 21:00<span class="sw"><i></i></span></button>
     <button type="button" class="sub" id="bdaySw" role="switch" aria-checked="true">Birthday notifications<span class="sw"><i></i></span></button>
     <button type="button" class="sub" id="remindSw" role="switch" aria-checked="true" style="display:none">Alert for each reminder<span class="sw"><i></i></span></button>
     <button type="button" id="testPush" hidden>Send a test notification</button>
@@ -185,7 +186,7 @@ button.cd{border:0;background:none;font:inherit;font-size:16px;font-weight:600;c
     <div class="box" id="bkBox" hidden><input id="bkIn" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="19" aria-label="Backup code"><button type="button" id="bkGo">Restore</button></div>
     </div>
   </div>
-  <p class="help"><b>Alerts.</b> With Notifications on, you get your Dayli list every morning at 8:00, birthday alerts, and an alert for each Dayli with Notify me ticked, even when Dayli is closed.</p>
+  <p class="help"><b>Alerts.</b> With Notifications on, you get your Dayli list every morning at 8:00, a heads-up for tomorrow at 21:00, birthday alerts, and an alert for each Dayli with Notify me ticked, even when Dayli is closed.</p>
 </section>
 
 <style>
@@ -542,13 +543,15 @@ function applyMode(t){
 }
 let themeMode=document.documentElement.dataset.mode==='dark'?'dark':'light';applyMode(themeMode);
 $('themes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;themeMode=b.dataset.m;try{localStorage.setItem(KEY+'-mode',themeMode)}catch(x){}applyMode(themeMode)});
+let eveningOn=true;try{eveningOn=localStorage.getItem(KEY+'-evening')!=='0'}catch(e){}
 let notifOn=true,morningOn=true,remindOn=true,bdayOn=true;try{bdayOn=localStorage.getItem(KEY+'-bdaynotif')!=='0'}catch(e){}
 try{notifOn=localStorage.getItem(KEY+'-notif')!=='0';morningOn=localStorage.getItem(KEY+'-morning')!=='0';remindOn=localStorage.getItem(KEY+'-remind')!=='0'}catch(e){}
 function subSwitches(){
-  $('morningSw').hidden=!notifOn;$('bdaySw').hidden=!notifOn;$('bdaySw').setAttribute('aria-checked',bdayOn);
+  $('morningSw').hidden=!notifOn;$('eveningSw').hidden=!notifOn;$('eveningSw').setAttribute('aria-checked',eveningOn);$('bdaySw').hidden=!notifOn;$('bdaySw').setAttribute('aria-checked',bdayOn);
   $('morningSw').setAttribute('aria-checked',morningOn);$('remindSw').setAttribute('aria-checked',remindOn);
 }
 $('bdaySw').onclick=()=>{bdayOn=!bdayOn;try{localStorage.setItem(KEY+'-bdaynotif',bdayOn?'1':'0')}catch(e){}subSwitches();syncPush(true);toast(bdayOn?'Birthday notifications on':'Birthday notifications off')};
+$('eveningSw').onclick=()=>{eveningOn=!eveningOn;try{localStorage.setItem(KEY+'-evening',eveningOn?'1':'0')}catch(e){}subSwitches();syncPush(true);toast(eveningOn?'Evening heads-up on':'Evening heads-up off')};
 $('morningSw').onclick=()=>{morningOn=!morningOn;try{localStorage.setItem(KEY+'-morning',morningOn?'1':'0')}catch(e){}subSwitches();notifStatus();syncPush(true);toast(morningOn?'Morning summary on':'Morning summary off')};
 $('remindSw').onclick=()=>{remindOn=!remindOn;try{localStorage.setItem(KEY+'-remind',remindOn?'1':'0')}catch(e){}subSwitches();notifStatus();syncPush(true);toast(remindOn?'Reminder alerts on':'Reminder alerts off')};
 const canNotify=()=>'Notification' in window;
@@ -590,7 +593,7 @@ async function unsubscribePush(){
 function syncPush(now){
   if(!pushSub||!notifOn)return Promise.resolve();
   clearTimeout(syncT);
-  const go=()=>postJSON('/api/sync',{sub:pushSub.toJSON(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone,hour:8,morning:morningOn,remind:true,bday:bdayOn,bdays:bdays.map(({name,d,m})=>({name,d,m})),items:items.filter(i=>i.kind==='rem').map(({id,kind,text,due,done,tag,alert})=>({id,kind,text,due,done,tag,alert:!!alert}))}).catch(()=>{});
+  const go=()=>postJSON('/api/sync',{sub:pushSub.toJSON(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone,hour:8,morning:morningOn,evening:eveningOn,remind:true,bday:bdayOn,bdays:bdays.map(({name,d,m})=>({name,d,m})),items:items.filter(i=>i.kind==='rem').map(({id,kind,text,due,done,tag,alert})=>({id,kind,text,due,done,tag,alert:!!alert}))}).catch(()=>{});
   if(now)return go();
   syncT=setTimeout(go,1500);return Promise.resolve();
 }
