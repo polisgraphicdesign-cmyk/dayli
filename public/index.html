@@ -841,7 +841,7 @@ $('undo').onclick=()=>{if(lastDeleted){const ids=new Set(lastDeleted.map(i=>i.id
 function toast(msg,undo){$('tmsg').textContent=msg;$('undo').hidden=!undo;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,5000)}
 
 $('plus').onclick=()=>openSheet(null,'rem');
-document.querySelector('.nav').addEventListener('click',e=>{const b=e.target.closest('.nb');if(b&&b.id!=='plus'){if(!$('scrim').hidden)closeSheet();view=b.dataset.v;wipeArmed=0;render();window.scrollTo({top:0})}});
+document.querySelector('.nav').addEventListener('click',e=>{const b=e.target.closest('.nb');if(b&&b.id!=='plus'){if(!$('scrim').hidden)closeSheet();if(b.dataset.v==='cal'&&view!=='cal'){const n=new Date();calYM=null;calSel=calKey(n.getFullYear(),n.getMonth(),n.getDate())}view=b.dataset.v;wipeArmed=0;render();window.scrollTo({top:0})}});
 $('out').addEventListener('click',e=>{
   const g=e.target.closest('[data-add]');if(g){openSheet(null,g.dataset.add);return}
   const b=e.target.closest('[data-a]');if(!b)return;
