@@ -516,7 +516,7 @@ function render(){
   const g=groups[0],tags=[...new Set(g.list.map(i=>TAGS[i.tag]?i.tag:'reminder'))];if(ovTag&&!tags.includes(ovTag))ovTag='';
   const saveNote=lsGet('-bksaved')!=='1'&&lsGet('-bk')?`<div class="card bknote"><div><b>Save your backup code</b><small>You need it to get your Daylis back if you reinstall Dayli.</small></div><button type="button" data-ov="copybk">Copy code</button></div>`:'';
   $('out').innerHTML=saveNote+bdayToday()+`<div class="card"><div class="ghd"><h2>${g.l}<span id="ovN">${g.list.length}</span></h2><button data-add="${g.k}">Add</button></div>
-   ${g.list.length>3||ovQ?`<div class="ovtools"><div class="bdsearch ovs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input id="ovQ" type="text" placeholder="Search Daylis" aria-label="Search Daylis" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(ovQ)}"><button type="button" id="ovQx" aria-label="Clear search"${ovQ?'':' hidden'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>${tags.length>1?`<div class="chips"><button type="button" data-tag="" aria-pressed="${!ovTag}">All</button>${tags.map(t=>`<button type="button" data-tag="${t}" aria-pressed="${ovTag===t}">${TAGS[t]}</button>`).join('')}</div>`:''}</div>`:''}
+   ${tags.length>1?`<div class="ovtools">${tags.length>1?`<div class="chips"><button type="button" data-tag="" aria-pressed="${!ovTag}">All</button>${tags.map(t=>`<button type="button" data-tag="${t}" aria-pressed="${ovTag===t}">${TAGS[t]}</button>`).join('')}</div>`:''}</div>`:''}
    <ul class="list" id="ovList"></ul></div>`;
   ovList();
 }
@@ -526,7 +526,7 @@ function ovList(){
   const l=sorted('rem').filter(i=>(!ovTag||(TAGS[i.tag]?i.tag:'reminder')===ovTag)&&(!q||fold(i.text).includes(q)));
   const ul=$('ovList');if(!ul)return;ul.innerHTML=l.length?l.map(row).join(''):'<li class="it"><div class="main"><small class="dinfo" style="padding:6px 0">No Daylis match.</small></div></li>';
 }
-$('out').addEventListener('input',e=>{if(e.target.id==='ovQ'){ovQ=e.target.value;$('ovQx').hidden=!ovQ;ovList()}});
+
 $('out').addEventListener('click',e=>{
   const c=e.target.closest('[data-tag]');if(c){ovTag=c.dataset.tag;document.querySelectorAll('.chips button').forEach(b=>b.setAttribute('aria-pressed',b===c));ovList();return}
   if(e.target.closest('#ovQx')){ovQ='';$('ovQ').value='';$('ovQx').hidden=true;ovList();return}
@@ -1018,11 +1018,9 @@ html:not([data-mode=dark]) .logo{background:#f4f6f8}
 .back{background:var(--card)}
 #tagBtn .tico{background:#22262b!important}#tagBtn .tico svg{color:var(--yl)!important}
 html[data-mode=dark] #tagBtn .tico{background:var(--yl)!important}html[data-mode=dark] #tagBtn .tico svg{color:#121518!important}
-/* tags: one calm charcoal pill, a coloured dot says the kind */
-.tg{background:rgba(18,21,24,.14)!important;color:var(--ink)!important;display:inline-flex;align-items:center;gap:5px}
-html[data-mode=dark] .tg{background:rgba(255,255,255,.1)!important}
-.tg:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--td,#888)}
-.tg-reminder{--td:#ff7a3d}.tg-note{--td:#a77bff}.tg-payment{--td:#21b36a}.tg-appointment{--td:#3d8bff}.tg-call{--td:#14b8b0}.tg-shopping{--td:#ff4f8b}
+/* tags: solid colour pills, white text */
+.tg{color:#fff!important;display:inline-flex;align-items:center}
+.tg-reminder{background:#c2410c!important}.tg-note{background:#6d28d9!important}.tg-payment{background:#15803d!important}.tg-appointment{background:#1d5fc0!important}.tg-call{background:#0b7a78!important}.tg-shopping{background:#be2f63!important}
 .tg.tg-late{background:#c62a1f!important;color:#fff!important}.tg.tg-late:before{display:none}
 .late .dinfo{color:#9b1c14}html[data-mode=dark] .late .dinfo{color:#ff8a80}
 /* restore and backup notes */
