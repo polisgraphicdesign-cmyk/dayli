@@ -499,7 +499,7 @@ function bdayToday(){
   return `<button type="button" class="card bdtoday${list.length?' has':''}" data-go="bday"><span class="bdg">${GIFT}</span><span class="bdt"><b>${list.length?(list.length===1?'Birthday today':'Birthdays today'):'Birthdays'}</b><span>${list.length?list.map(b=>'<i class="bdn">'+esc(b.name)+'</i>').join(''):'There is no birthday today'}</span></span></button>`;
 }
 function render(){
-  movePill();
+  movePill();document.body.dataset.view=view;
   $('bdDot').hidden=!bdToday().length;
   $('vOver').hidden=view!=='over';$('logo').hidden=view!=='over';if(view==='over')$('brandrow').appendChild($('sub'));else $('top').appendChild($('sub'));$('vProf').hidden=view!=='prof';$('vBday').hidden=view!=='bday';$('vCal').hidden=view!=='cal';$('vArch').hidden=view!=='arch';
   $('title').textContent=view==='over'?'Dayli':view==='arch'?'Deleted':view==='bday'?'Birthdays':view==='cal'?'Calendar':'Profile';
@@ -1042,6 +1042,7 @@ html.touch .ic.rd{background:#c62a1f!important;color:#fff!important}
 .bdtoday.has .bdt,.bdtoday.has .bdt *{color:#fff!important}
 html[data-mode=dark] .tg.tg-late{background:#c62a1f!important;color:#fff!important}
 #txt::placeholder{color:var(--ink)!important;opacity:.85!important}
+body:not([data-view=over]) .top h1,body:not([data-view=over]) .top #sub{position:relative;top:-2px}
 </style>
 </body>
 </html>
