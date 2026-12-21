@@ -480,7 +480,7 @@ const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e
 const put=it=>{saveLocal();if(col)col.doc(it.id).set(it).catch(()=>{})};
 const drop=id=>{saveLocal();if(col)col.doc(id).delete().catch(()=>{})};
 const byDue=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||b.created-a.created;
-const sorted=k=>{const l=items.filter(i=>i.kind===k);return k==='note'?l.sort((a,b)=>(b.updated||b.created)-(a.updated||a.created)):l.filter(i=>!i.done).sort((a,b)=>(isLate(b)-isLate(a))||(b.created||0)-(a.created||0)).concat(l.filter(i=>i.done).sort((a,b)=>b.updated-a.updated))};
+const sorted=k=>{const l=items.filter(i=>i.kind===k);return k==='note'?l.sort((a,b)=>(b.updated||b.created)-(a.updated||a.created)):l.filter(i=>!i.done).sort((a,b)=>(b.created||0)-(a.created||0)).concat(l.filter(i=>i.done).sort((a,b)=>b.updated-a.updated))};
 
 function row(it){
   const late=isLate(it);
@@ -843,7 +843,7 @@ $('calPrev').onclick=()=>{if(calYM>CAL_MIN){calYM--;renderCal()}};
 $('calNext').onclick=()=>{if(calYM<CAL_MAX){calYM++;renderCal()}};
 
 /* swipe left on a row to show Delete (touch screens) */
-if('ontouchstart' in window){document.documentElement.classList.add('touch');let sx=0,sy=0,row=null,dx=0,horiz=null;
+if(false){let sx=0,sy=0,row=null,dx=0,horiz=null;
  const closeAll=ex=>document.querySelectorAll('.it.open').forEach(r=>{if(r!==ex){r.classList.remove('open');r.style.removeProperty('--dx')}});
  document.addEventListener('touchstart',e=>{const r=e.target.closest('.list .it');if(!r||!r.querySelector('.acts')){closeAll();row=null;return}row=r;sx=e.touches[0].clientX;sy=e.touches[0].clientY;dx=0;horiz=null;closeAll(r)},{passive:true});
  document.addEventListener('touchmove',e=>{if(!row)return;const x=e.touches[0].clientX-sx,y=e.touches[0].clientY-sy;if(horiz===null&&(Math.abs(x)>8||Math.abs(y)>8))horiz=Math.abs(x)>Math.abs(y);if(!horiz)return;const base=row.classList.contains('open')?-76:0;dx=Math.max(-96,Math.min(0,base+x));row.classList.add('drag');row.style.setProperty('--dx',dx+'px')},{passive:true});
